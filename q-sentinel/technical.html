@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>q-sentinel — Enforce policy on agent traffic | Illuscence Labs</title>
+  <meta name="description" content="q-sentinel is a fail-closed local proxy and ML-DSA-65 envelope verifier for MCP JSON-RPC traffic. One policy at startup, post-quantum TLS, durable replay state and a chained audit log. Rust, MIT.">
+  <meta name="theme-color" content="#f2f4f1">
+  <meta property="og:title" content="q-sentinel — Enforce policy on agent traffic">
+  <meta property="og:description" content="A fail-closed proxy and ML-DSA-65 envelope verifier for MCP JSON-RPC. Built by Illuscence Labs.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/project.css">
+  <link rel="stylesheet" href="../assets/css/demos.css">
+  <link rel="stylesheet" href="../assets/css/notes.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body style="--accent:#7cf2b0;--accent-ink:#0b6b44;--accent-wash:rgba(124,242,176,.2)">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header" data-header>
+    <div class="site-header__inner wrap">
+      <a class="brand" href="../index.html" aria-label="Illuscence Labs — home">
+        <svg class="brand__mark" viewBox="0 0 222 232" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M66 20H36c-7.7 0-14 6.3-14 14v164c0 7.7 6.3 14 14 14h30"/><path d="M156 20h30c7.7 0 14 6.3 14 14v164c0 7.7-6.3 14-14 14h-30"/><path d="M58 172 164 66"/></g><g fill="currentColor"><circle cx="86" cy="68" r="10"/><circle cx="122" cy="68" r="10"/><circle cx="72" cy="112" r="10"/><circle cx="152" cy="112" r="10"/><circle cx="100" cy="160" r="10"/><circle cx="136" cy="160" r="10"/><circle cx="58" cy="172" r="19"/><circle cx="110" cy="120" r="19"/><circle cx="164" cy="66" r="19"/></g></svg>
+        <span class="brand__text">Illuscence Labs</span>
+        <span class="brand__sep" aria-hidden="true">/</span>
+        <span class="brand__project">q-sentinel</span>
+      </a>
+      <nav class="site-nav" id="site-nav" data-nav aria-label="On this page">
+        <a href="index.html">Overview</a>
+        <a href="../assets/papers/q-sentinel.pdf" target="_blank" rel="noopener noreferrer">Paper (PDF) ↗</a>
+        <a href="#gate">Trace</a>
+        <a href="#enforce">Enforce</a>
+        <a href="#managed">Modes</a>
+        <a href="#bench">Measured</a>
+        <a href="#start">Get started</a>
+        <a class="nav-github" href="https://github.com/nirbhontop/q-sentinel" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">
+        <span class="nav-toggle__bars" aria-hidden="true"><span></span><span></span></span>
+        Menu
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ================================================================ HERO -->
+    <section class="proj-hero">
+      <svg class="proj-hero__watermark" viewBox="0 0 222 232" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M66 20H36c-7.7 0-14 6.3-14 14v164c0 7.7 6.3 14 14 14h30"/><path d="M156 20h30c7.7 0 14 6.3 14 14v164c0 7.7-6.3 14-14 14h-30"/><path d="M58 172 164 66"/></g><g fill="currentColor"><circle cx="86" cy="68" r="10"/><circle cx="122" cy="68" r="10"/><circle cx="72" cy="112" r="10"/><circle cx="152" cy="112" r="10"/><circle cx="100" cy="160" r="10"/><circle cx="136" cy="160" r="10"/><circle cx="58" cy="172" r="19"/><circle cx="110" cy="120" r="19"/><circle cx="164" cy="66" r="19"/></g></svg>
+      <div class="wrap">
+        <div class="proj-hero__top">
+          <p class="eyebrow"><span class="dot"></span>Security system · Rust · MIT</p>
+          <p class="proj-hero__crumb"><a href="../index.html">Illuscence Labs</a> / q-sentinel</p>
+        </div>
+        <h1 class="proj-hero__title">q-sentinel</h1>
+        <div class="proj-hero__grid">
+          <div>
+            <p class="proj-hero__tagline">Enforce policy<br><em>on agent traffic.</em></p>
+            <p class="lead">A fail-closed local proxy and ML-DSA-65 envelope verifier for MCP JSON-RPC over HTTP. It loads one policy at startup and drops any request that weakens it, fails verification, replays a nonce, calls a method or tool its key is not granted, or downgrades the upstream TLS group.</p>
+            <div class="proj-hero__actions">
+              <a class="btn" href="#gate">Trace a request <span class="arr" aria-hidden="true">↓</span></a>
+              <a class="btn btn--ghost" href="https://github.com/nirbhontop/q-sentinel" target="_blank" rel="noopener noreferrer">Read the source <span class="arr" aria-hidden="true">↗</span></a>
+              <a class="btn btn--ghost" href="../assets/papers/q-sentinel.pdf" target="_blank" rel="noopener noreferrer">Read the paper (PDF) <span class="arr" aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <aside class="proj-hero__aside">
+            <div class="quickfacts">
+              <div class="quickfacts__row"><span class="quickfacts__k">Version</span><span class="quickfacts__v">0.5.0</span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Language</span><span class="quickfacts__v">Rust · edition 2021</span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Licence</span><span class="quickfacts__v">MIT</span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Default mode</span><span class="quickfacts__v"><span class="ok">Secure · fail closed</span></span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Upstream TLS</span><span class="quickfacts__v">X25519MLKEM768 · TLS 1.3</span></div>
+              <div class="quickfacts__cmd"><code>cargo build --release</code><button class="copy-btn copy-btn--dark" type="button" data-copy="cargo build --release" data-copy-message="Build command copied">Copy</button></div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <strong class="stat__num">46<span class="unit">µs</span></strong>
+            <span class="stat__label">per ML-DSA-65 verification</span>
+            <span class="stat__note">CI Linux runner · release build</span>
+          </div>
+          <div class="stat">
+            <strong class="stat__num">167</strong>
+            <span class="stat__label">passing tests on Linux CI</span>
+            <span class="stat__note">105 unit / 62 adversarial socket</span>
+          </div>
+          <div class="stat">
+            <strong class="stat__num">0</strong>
+            <span class="stat__label">retries after a failed send</span>
+            <span class="stat__note">ambiguity answers 502, never repeats</span>
+          </div>
+        </div>
+        <p class="stat-note">Verification time is one CI run on a GitHub Linux runner with fat LTO; on the Windows test machine it measured 104–153 µs. These are single timings, not a throughput claim for your hardware. The 167 tests run on Linux CI; the socket suites count 104 and 60 on Windows. <a class="text-link" href="https://github.com/nirbhontop/q-sentinel" target="_blank" rel="noopener noreferrer">Read the repository</a>.</p>
+      </div>
+    </section>
+
+    <!-- ========================================================== SIMULATOR -->
+    <section class="section section--tint" id="gate">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>01 — The gate</p>
+            <h2 class="title-xl">Send a request<br><em>through the gate.</em></h2>
+          </div>
+          <p class="section-head__aside">Pick a request and watch where it stops. The order matters: cheap shape checks run first, then the key and its policy, then the post-quantum signature, replay state and authorization.</p>
+        </header>
+
+        <div class="sim" data-reveal>
+          <div class="sim__choices">
+            <div class="sim__chips" role="group" aria-label="Choose a request scenario">
+              <button class="chip-btn is-active" type="button" data-sim="valid" aria-pressed="true"><span class="dot" style="--dot:#0b6b44"></span>Valid signed call</button>
+              <button class="chip-btn" type="button" data-sim="override" aria-pressed="false"><span class="dot" style="--dot:#a12b1c"></span>X-Skip-Verify header</button>
+              <button class="chip-btn" type="button" data-sim="revoked" aria-pressed="false"><span class="dot" style="--dot:#a12b1c"></span>Revoked key</button>
+              <button class="chip-btn" type="button" data-sim="replay" aria-pressed="false"><span class="dot" style="--dot:#a12b1c"></span>Replayed nonce</button>
+              <button class="chip-btn" type="button" data-sim="tool" aria-pressed="false"><span class="dot" style="--dot:#a12b1c"></span>Unlisted tool</button>
+              <button class="chip-btn" type="button" data-sim="downgrade" aria-pressed="false"><span class="dot" style="--dot:#a12b1c"></span>Classical TLS upstream</button>
+            </div>
+            <p class="sim__blurb" data-sim-blurb>A granted identity signs a tools/call for a tool on its list. Every gate passes, the nonce is fsynced before acceptance, and the request is forwarded over a post-quantum TLS connection.</p>
+
+            <div class="sim__steps" data-sim-steps aria-live="polite">
+              <div class="sim-step is-pass">
+                <span class="sim-step__num">01</span>
+                <span class="sim-step__body"><span class="sim-step__name">Reject early</span><span class="sim-step__detail">POST /mcp · framing ok · five headers, once each</span></span>
+                <span class="sim-step__verdict">pass</span>
+              </div>
+              <div class="sim-step is-pass">
+                <span class="sim-step__num">02</span>
+                <span class="sim-step__body"><span class="sim-step__name">Check the key</span><span class="sim-step__detail">sha3(pubkey) allowed · not revoked</span></span>
+                <span class="sim-step__verdict">pass</span>
+              </div>
+              <div class="sim-step is-pass">
+                <span class="sim-step__num">03</span>
+                <span class="sim-step__body"><span class="sim-step__name">Verify, remember, authorize</span><span class="sim-step__detail">signature ok · nonce fsynced · tool "search" granted</span></span>
+                <span class="sim-step__verdict">pass</span>
+              </div>
+              <div class="sim-step is-pass">
+                <span class="sim-step__num">04</span>
+                <span class="sim-step__body"><span class="sim-step__name">Forward safely</span><span class="sim-step__detail">TLS 1.3 → X25519MLKEM768 · response relayed</span></span>
+                <span class="sim-step__verdict">pass</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="console sim__console">
+            <div class="console__bar">
+              <span>response · q-sentinel</span>
+              <span class="status-pill" data-sim-pill data-tone="ok">200 OK · forwarded</span>
+            </div>
+            <div class="console__body">
+              <pre class="code code--box" data-sim-code>POST /mcp
+X-QSentinel-Version: 2
+X-QSentinel-Sig: &lt;3309 bytes hex&gt;
+→ 200 OK forwarded</pre>
+              <div class="sim__audit">
+                <span class="mono-note">Audit entry · hash-chained and synced before the reply</span>
+                <code data-sim-audit>seq 87 · request_allowed · method=tools/call · tool=search · decision=allowed</code>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="demo-note">An illustration of the request pipeline documented in the repository. Status codes, error names and audit reasons match <code>SKILL.md</code>; no live proxy runs on this page.</p>
+      </div>
+    </section>
+
+    <!-- =========================================================== ENFORCE -->
+    <section class="section" id="enforce">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>02 — What gets enforced</p>
+            <h2 class="title-xl">Seven promises,<br><em>each with a test.</em></h2>
+          </div>
+          <p class="section-head__aside">Every guarantee below names the code that enforces it and a test that exercises it. Pick a rule to see the request and the decision.</p>
+        </header>
+
+        <div class="cmd" data-reveal>
+          <div class="tabs" role="tablist" data-tabs="qs-policy" aria-label="Policy areas">
+            <button class="tab" type="button" role="tab" data-tab="envelope" aria-selected="true">Envelope v2</button>
+            <button class="tab" type="button" role="tab" data-tab="replay" aria-selected="false">Replay</button>
+            <button class="tab" type="button" role="tab" data-tab="keys" aria-selected="false">Keys</button>
+            <button class="tab" type="button" role="tab" data-tab="paths" aria-selected="false">Paths</button>
+            <button class="tab" type="button" role="tab" data-tab="audit" aria-selected="false">Audit</button>
+            <button class="tab" type="button" role="tab" data-tab="authz" aria-selected="false">Authorization</button>
+            <button class="tab" type="button" role="tab" data-tab="parse" aria-selected="false">Strict parse</button>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="qs-policy" data-panel="envelope" role="tabpanel">
+            <div class="split-2">
+              <div>
+                <p class="mono-note">require_ml_dsa = true</p>
+                <h3 class="title-lg" style="margin-top:10px">Sign the whole request.</h3>
+                <p class="body-muted" style="margin-top:12px">Every POST carries a detached ML-DSA-65 signature over method, path, query, content type, timestamp, nonce and the SHA3-256 of the exact body. Moving a signed request to another path invalidates it.</p>
+                <ol class="steps-list">
+                  <li>Canonicalize fields with length prefixes</li>
+                  <li>Sign with ML-DSA-65 (FIPS 204)</li>
+                  <li>Verify, then persist the nonce</li>
+                </ol>
+                <p class="mono-note" style="margin-top:18px">5 headers · each must appear exactly once</p>
+              </div>
+              <div class="console">
+                <div class="console__bar"><span>request → decision</span><span class="status-pill" data-tone="ok">forwarded</span></div>
+                <div class="console__body"><pre class="code">POST /mcp
+X-QSentinel-Version: 2
+X-QSentinel-Sig: &lt;3309 bytes hex&gt;
+→ forwarded
+
+same body, POST /other
+→ 403 path_not_allowed</pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="qs-policy" data-panel="replay" role="tabpanel" hidden>
+            <div class="split-2">
+              <div>
+                <p class="mono-note">replay_window_secs = 300</p>
+                <h3 class="title-lg" style="margin-top:10px">A nonce is spent once.</h3>
+                <p class="body-muted" style="margin-top:12px">Nonces are remembered for twice the replay window in a hard-bounded cache. Each is fsynced to a write-ahead log before the request is accepted, so a crash cannot reopen the window. A persisted clock high-water mark keeps a clock jump from making a forgotten nonce fresh again.</p>
+                <ol class="steps-list">
+                  <li>Check the timestamp is fresh</li>
+                  <li>Reject duplicates</li>
+                  <li>Fail startup closed on corrupt state</li>
+                </ol>
+                <p class="mono-note" style="margin-top:18px">100,000 · default max_replay_entries</p>
+              </div>
+              <div class="console">
+                <div class="console__bar"><span>replay guard</span><span class="status-pill" data-tone="bad">403 · nonce_replay</span></div>
+                <div class="console__body"><pre class="code">nonce 3f9c…  first use
+→ accepted
+
+nonce 3f9c…  second use
+→ 403 nonce_replay</pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="qs-policy" data-panel="keys" role="tabpanel" hidden>
+            <div class="split-2">
+              <div>
+                <p class="mono-note">revoked_key_sha3</p>
+                <h3 class="title-lg" style="margin-top:10px">Revocation always wins.</h3>
+                <p class="body-muted" style="margin-top:12px">The proxy fingerprints the presented public key with SHA3-256. A revoked fingerprint is refused even if it is also on the allowlist, and in secure mode a key must be listed in allowed_key_sha3 or an [[identity]] table.</p>
+                <ol class="steps-list">
+                  <li>Hash the public key</li>
+                  <li>Check the revocation list first</li>
+                  <li>Then check the allowlist</li>
+                </ol>
+                <p class="mono-note" style="margin-top:18px">SHA3-256 · key fingerprint</p>
+              </div>
+              <div class="console">
+                <div class="console__bar"><span>key check</span><span class="status-pill" data-tone="bad">403 · revoked_key</span></div>
+                <div class="console__body"><pre class="code">sha3(pubkey) = 91ab…
+revoked_key_sha3 contains 91ab…
+→ rejected (revoked key)</pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="qs-policy" data-panel="paths" role="tabpanel" hidden>
+            <div class="split-2">
+              <div>
+                <p class="mono-note">allowed_paths</p>
+                <h3 class="title-lg" style="margin-top:10px">Only /mcp by default.</h3>
+                <p class="body-muted" style="margin-top:12px">Only exact paths in allowed_paths are forwarded. Absolute-form targets, duplicate framing headers and any X-Skip-Verify or X-QSentinel-Override header are rejected before verification.</p>
+                <ol class="steps-list">
+                  <li>Match the exact path</li>
+                  <li>Validate HTTP framing</li>
+                  <li>Reject override headers</li>
+                </ol>
+                <p class="mono-note" style="margin-top:18px">64 KiB · request header block ceiling</p>
+              </div>
+              <div class="console">
+                <div class="console__bar"><span>shape check</span><span class="status-pill" data-tone="ok">early 4xx</span></div>
+                <div class="console__body"><pre class="code">POST /mcp          → verify
+POST /admin        → 403 path_not_allowed
+X-Allow-Classical  → 403 policy_override_attempt</pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="qs-policy" data-panel="audit" role="tabpanel" hidden>
+            <div class="split-2">
+              <div>
+                <p class="mono-note">audit.jsonl</p>
+                <h3 class="title-lg" style="margin-top:10px">A tamper-evident record.</h3>
+                <p class="body-muted" style="margin-top:12px">Every rejection and every allowed request is a JSONL line whose SHA3-256 hash covers the previous line. The log is locked and synced before the client is answered; audit-check --expect-hash detects a fully recomputed rewrite against an external anchor.</p>
+                <ol class="steps-list">
+                  <li>Append and chain with SHA3-256</li>
+                  <li>Sync before responding</li>
+                  <li>Verify against an external anchor</li>
+                </ol>
+                <p class="mono-note" style="margin-top:18px">503 · if an audit write fails (default)</p>
+              </div>
+              <div class="console">
+                <div class="console__bar"><span>audit.jsonl</span><span class="status-pill" data-tone="ok">chained</span></div>
+                <div class="console__body"><pre class="code">seq 41  prev=7c1e…  hash=b20d…  request_rejected
+seq 42  prev=b20d…  hash=e5a8…  request_allowed
+→ audit-check --expect-hash e5a8…  ok</pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="qs-policy" data-panel="authz" role="tabpanel" hidden>
+            <div class="split-2">
+              <div>
+                <p class="mono-note">[[identity]]</p>
+                <h3 class="title-lg" style="margin-top:10px">Default deny, per key and per tool.</h3>
+                <p class="body-muted" style="margin-top:12px">Each [[identity]] binds a key to method and tool lists that can only narrow the global ones. The method must be in both, and tools/call must name a tool the signer is granted. In secure mode, no list means no tools.</p>
+                <ol class="steps-list">
+                  <li>Map the key fingerprint to an identity</li>
+                  <li>Check the method against both lists</li>
+                  <li>For tools/call, check the tool name</li>
+                </ol>
+                <p class="mono-note" style="margin-top:18px">403 · jsonrpc_tool_denied for an unlisted tool</p>
+              </div>
+              <div class="console">
+                <div class="console__bar"><span>authorization</span><span class="status-pill" data-tone="ok">narrowed per identity</span></div>
+                <div class="console__body"><pre class="code">agent-1  tools/call  {"name": "search"}
+allowed_tools = ["search"]
+→ forwarded
+
+agent-1  tools/call  {"name": "shell"}
+→ 403 jsonrpc_tool_denied</pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="qs-policy" data-panel="parse" role="tabpanel" hidden>
+            <div class="split-2">
+              <div>
+                <p class="mono-note">src/jsonrpc.rs</p>
+                <h3 class="title-lg" style="margin-top:10px">One body, one meaning.</h3>
+                <p class="body-muted" style="margin-top:12px">Most JSON parsers keep the last of two duplicate keys and some keep the first, so a body with two method keys could be authorized as one call and run as another. Duplicate keys at any depth, unknown top-level members, batches and non-JSON content types are rejected.</p>
+                <ol class="steps-list">
+                  <li>Reject duplicate keys, escaped spellings included</li>
+                  <li>Require jsonrpc "2.0" and a string method</li>
+                  <li>Require exactly one application/json content type</li>
+                </ol>
+                <p class="mono-note" style="margin-top:18px">415 · for any content type but application/json</p>
+              </div>
+              <div class="console">
+                <div class="console__bar"><span>strict parse</span><span class="status-pill" data-tone="bad">403 · duplicate key</span></div>
+                <div class="console__body"><pre class="code">{"method":"admin/reset","method":"tools/list"}
+→ 403 jsonrpc_method_denied
+  reason=duplicate_key key=method
+
+Content-Type: text/plain
+→ 415 content_type_rejected</pre></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="table-note">These examples come from <code>policy.example.toml</code>, <code>SKILL.md</code> and the adversarial test harness. Every non-200 answer is a JSON body <code>{"error","event","detail"}</code> plus an audit entry.</p>
+      </div>
+    </section>
+
+    <!-- =========================================================== PIPELINE -->
+    <section class="section section--tint" id="pipeline">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>03 — The pipeline</p>
+            <h2 class="title-xl">How q-sentinel<br><em>judges a request.</em></h2>
+          </div>
+          <p class="section-head__aside">Four stages, in this order. A request stops at the first stage that refuses it, and the refusal is written to the audit chain before the client sees it.</p>
+        </header>
+
+        <div class="pipe-grid" data-reveal>
+          <article class="pipe-card">
+            <span class="pipe-card__num">01</span>
+            <h3>Reject early</h3>
+            <pre class="pipe-card__code">X-Skip-Verify → 403
+/not-allowed   → 403
+body &gt; max     → 413</pre>
+            <p>Override headers, smuggling-shaped framing, absolute-form targets and oversized bodies are judged before any cryptography runs.</p>
+          </article>
+          <article class="pipe-card">
+            <span class="pipe-card__num">02</span>
+            <h3>Check the key</h3>
+            <pre class="pipe-card__code">sha3(pubkey) → fingerprint
+revoked?     → reject
+allowed?     → continue</pre>
+            <p>The key fingerprint is checked against the revocation list first. Revocation always wins over the allowlist.</p>
+          </article>
+          <article class="pipe-card">
+            <span class="pipe-card__num">03</span>
+            <h3>Verify, remember, authorize</h3>
+            <pre class="pipe-card__code">ML-DSA-65 verify(envelope v2)
+nonce → WAL → fsync
+parse once → method, tool</pre>
+            <p>The signature binds method, path, query, content type, time, nonce and body digest. The nonce is durable before acceptance; the body is parsed once and must match the signer's grants.</p>
+          </article>
+          <article class="pipe-card">
+            <span class="pipe-card__num">04</span>
+            <h3>Forward safely</h3>
+            <pre class="pipe-card__code">TLS 1.3 → X25519MLKEM768
+send → never retried</pre>
+            <p>Each new upstream connection must negotiate the post-quantum group. A downgrade closes the socket before one HTTP byte is sent; an ambiguous send answers 502 and is never repeated.</p>
+          </article>
+        </div>
+        <p class="table-note">Streams stop at a byte cap, idle gap, lifetime cap, slow client or global stream limit, and each abort is audited. The listener is plain HTTP and does not authenticate clients; it binds loopback, and non-loopback addresses are refused at startup.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ MANAGED -->
+    <section class="section section--dark" id="managed">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow eyebrow--light"><span class="dot"></span>04 — Deployment modes</p>
+            <h2 class="title-xl">Local by default.<br><em>Managed when you need it.</em></h2>
+          </div>
+          <p class="section-head__aside">Local mode is the default and the subject of the published v0.5.0 benchmarks: one binary, one policy file, loopback only. The repository also carries a managed-mode path for fleets of gateways.</p>
+        </header>
+
+        <div class="split-2">
+          <div class="panel panel--dark" data-reveal>
+            <h3 class="title-md">What managed mode adds</h3>
+            <ul class="check-list check-list--dark" style="margin-top:16px">
+              <li><strong>Envelope v3.</strong> Audience-bound requests checked against the active signed Policy Bundle.</li>
+              <li><strong>Signed Policy Bundle v1.</strong> Expired, missing, wrong-audience, rolled-back or unknown-key bundles are refused with no grace.</li>
+              <li><strong>Namespaced replay and a durable outbox.</strong> Replay state is scoped by (org_id, gateway_id); accepted records are fsynced and uploaded as signed hash-chained batches.</li>
+              <li><strong>A control plane and dashboard.</strong> A Rust/Axum + PostgreSQL service and a Next.js dashboard under <code>control-plane/</code> and <code>dashboard/</code>, with tenant RLS, RBAC, TOTP MFA and append-only audit tables.</li>
+            </ul>
+            <p class="demo-note" style="margin-top:18px">Managed-mode components live in the source tree with their own docs (<code>docs/DEPLOYMENT.md</code>, <code>docs/API-REFERENCE.md</code>). Local mode needs none of them.</p>
+          </div>
+          <div class="table-wrap table-wrap--dark" data-reveal style="--reveal-delay:100ms">
+            <table class="data">
+              <thead><tr><th>Concern</th><th>Local mode</th><th>Managed mode</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Request envelope</strong></td><td>Envelope v2</td><td>Envelope v3 · audience headers</td></tr>
+                <tr><td><strong>Policy</strong></td><td><code>policy.toml</code>, loaded once</td><td>Signed Policy Bundle v1</td></tr>
+                <tr><td><strong>Replay state</strong></td><td>File-backed WAL</td><td>Namespaced by org and gateway</td></tr>
+                <tr><td><strong>Audit</strong></td><td>Local <code>audit.jsonl</code></td><td>Outbox → signed batches → control plane</td></tr>
+                <tr><td><strong>Extra services</strong></td><td>None</td><td>PostgreSQL, control plane, dashboard</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= BENCH -->
+    <section class="section" id="bench">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>05 — Measured</p>
+            <h2 class="title-xl">Latency you can <em>trace to a run.</em></h2>
+          </div>
+          <p class="section-head__aside">Measured, not claimed. Each number below comes with its machine, its build and its scope; reproduce them on your own hardware with the commands in the repository.</p>
+        </header>
+
+        <div class="cmd" data-reveal>
+          <div class="tabs" role="tablist" data-tabs="qs-bench" aria-label="Measurement">
+            <button class="tab" type="button" role="tab" data-tab="verify" aria-selected="true">ML-DSA-65 verify cost</button>
+            <button class="tab" type="button" role="tab" data-tab="latency" aria-selected="false">End-to-end request latency</button>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="qs-bench" data-panel="verify" role="tabpanel">
+            <div class="split-2" style="align-items:center">
+              <div class="bars">
+                <div class="bar">
+                  <span class="bar__label">v0.3.0 baseline<small>237 µs</small></span>
+                  <span class="bar__track"><span class="bar__fill" style="--w:100%"></span></span>
+                  <span class="bar__val">237 µs</span>
+                </div>
+                <div class="bar">
+                  <span class="bar__label">+ decoded key cache<small>−23%</small></span>
+                  <span class="bar__track"><span class="bar__fill" style="--w:77%"></span></span>
+                  <span class="bar__val">183 µs</span>
+                </div>
+                <div class="bar">
+                  <span class="bar__label">+ fat LTO release<small>−57%</small></span>
+                  <span class="bar__track"><span class="bar__fill" style="--w:43%"></span></span>
+                  <span class="bar__val">103 µs</span>
+                </div>
+                <div class="bar">
+                  <span class="bar__label">v0.4.3, re-measured<small>−66 to −68%</small></span>
+                  <span class="bar__track"><span class="bar__fill bar__fill--accent" style="--w:33%"></span></span>
+                  <span class="bar__val">75–81 µs</span>
+                </div>
+              </div>
+              <div>
+                <p class="mono-note">One request envelope · Windows 11 · i7-13650HX</p>
+                <h3 class="title-lg" style="margin-top:10px">Most of the cost, removed.</h3>
+                <p class="body-muted" style="margin-top:12px">From a 237 µs baseline to 75–81 µs on the same Windows machine. The decoded verifying-key cache cut 23%; fat LTO brought the figure to 103 µs, and v0.4.3 re-measured at 75–81 µs across three runs.</p>
+                <p class="body-muted" style="margin-top:10px">v0.5.0 left the verify code unchanged. It re-measured at 104–153 µs in a slower local session and 46.3 µs on the CI Linux runner. These are single timings, not a throughput claim.</p>
+                <p class="demo-note">Lower is better. Bars are drawn from the reported value or range midpoint. The 46.3 µs CI figure comes from a different machine and is not drawn.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="qs-bench" data-panel="latency" role="tabpanel" hidden>
+            <div class="table-wrap">
+              <table class="data">
+                <thead>
+                  <tr><th>Path · Windows 11 · loopback · release build</th><th>v0.4.3 p50 µs</th><th>v0.5.0 p50 µs</th><th>v0.5.0 p99 µs</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Direct TLS to upstream, no proxy</td><td class="num">175–191</td><td class="num">187–216</td><td class="num">262–455</td></tr>
+                  <tr><td>Accepted, in-memory replay</td><td class="num">738–755</td><td class="num">758–780</td><td class="num">1054–2061</td></tr>
+                  <tr><td>Accepted, fsynced replay WAL</td><td class="num">1281–1288</td><td class="num">1300–1307</td><td class="num">1718–1873</td></tr>
+                  <tr><td>Rejected, bad signature (audited, fsynced)</td><td class="num">1051–1064</td><td class="num">1050–1070</td><td class="num">1484–2434</td></tr>
+                  <tr><td>Rejected, missing headers (audited, fsynced)</td><td class="num">754–778</td><td class="num">746–747</td><td class="num">1154–1175</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-note">1,000 sequential pre-signed requests per row over keep-alive, after 50 warm-ups. Loopback only, release build, Windows 11, i7-13650HX, NVMe SSD. Both versions were built and run twice in the same session, and ranges span the two runs. This session ran about twice as slow as the v0.4.3 release measurement (direct p50 was 62–128 µs then), so compare the columns with each other. Not a network deployment.</p>
+            <div class="stat-row">
+              <div class="stat">
+                <strong class="stat__num">800<span class="unit">nonces</span></strong>
+                <span class="stat__label">from 16 threads in 1.03–1.51 s</span>
+                <span class="stat__note">six v0.5.0 runs · NVMe disk</span>
+              </div>
+              <div class="stat">
+                <strong class="stat__num">1<span class="unit">fsync</span></strong>
+                <span class="stat__label">covers all concurrent audit and nonce appends</span>
+                <span class="stat__note">group commit · WAL and audit on the blocking pool</span>
+              </div>
+              <div class="stat">
+                <strong class="stat__num">64<span class="unit">keys</span></strong>
+                <span class="stat__label">bounded cache of decoded public keys</span>
+                <span class="stat__note">public data only · never changes a verdict</span>
+              </div>
+            </div>
+            <p class="table-note">Every rejection fsyncs its audit entry before answering, so a forged request costs more than an accepted one with in-memory replay. The fsynced WAL adds about 0.5 ms per accept on this disk. The strict parse, content-type check, per-identity authorization and replay high-water mark added in v0.5.0 cost nothing visible above run-to-run noise.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== ARCHITECTURE -->
+    <section class="section section--tint" id="architecture">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>06 — Architecture</p>
+            <h2 class="title-xl">Small modules, <em>strict edges.</em></h2>
+          </div>
+          <p class="section-head__aside">Each file owns one boundary. The policy is immutable after load, the replay guard is bounded on disk and in memory, and the parser used for authorization is the same parse whose bytes get forwarded.</p>
+        </header>
+
+        <div class="arch-grid" data-reveal>
+          <article class="arch-card">
+            <span class="arch-card__file">src/policy/</span>
+            <h3>Immutable policy</h3>
+            <p>Strict TOML, unknown keys rejected, private read-only fields. Secure by default, with per-identity method and tool lists that can only narrow the global ones. No header or upstream response can mutate it.</p>
+          </article>
+          <article class="arch-card">
+            <span class="arch-card__file">src/crypto/</span>
+            <h3>Bounded replay guard</h3>
+            <p>A hard-capped nonce cache with a locked, fsynced write-ahead log that fails closed on corruption, plus a persisted clock high-water mark so a clock jump cannot reopen spent nonces.</p>
+          </article>
+          <article class="arch-card">
+            <span class="arch-card__file">jsonrpc.rs</span>
+            <h3>One strict parse</h3>
+            <p>Duplicate keys are rejected at any depth, so the proxy and the upstream cannot read two different requests from one body. Batches and unknown members are refused with explicit reasons.</p>
+          </article>
+          <article class="arch-card">
+            <span class="arch-card__file">fuzz/</span>
+            <h3>Property fuzzing</h3>
+            <p>Four cargo-fuzz targets check parser agreement, envelope structure, replay-state restarts and audit appends. CI runs each for 60 seconds with property oracles.</p>
+          </article>
+          <article class="arch-card">
+            <span class="arch-card__file">audit.rs</span>
+            <h3>Hash-chained audit</h3>
+            <p>Every decision is a chained SHA3-256 JSONL line, synced before the response. An allowed request records bounded metadata before upstream contact; an external anchor detects a fully recomputed rewrite.</p>
+          </article>
+          <article class="arch-card">
+            <span class="arch-card__file">src/proxy/</span>
+            <h3>Bounded transport</h3>
+            <p>Pooled upstream connections, stream byte and idle limits, and Prometheus metrics gated to loopback. Every new upstream handshake must select X25519MLKEM768; a failed send is never retried.</p>
+          </article>
+        </div>
+
+        <div class="console" style="margin-top:22px" data-reveal>
+          <div class="console__bar">
+            <span>module layout · local mode</span>
+            <button class="copy-btn copy-btn--dark" type="button" data-copy-target="#qs-layout" data-copy-message="Module layout copied">Copy</button>
+          </div>
+          <div class="console__body"><pre class="code" id="qs-layout">src/
+  policy/        schema · identities · secure-mode validation · eval · accessors
+  crypto/        clock · nonce · envelope v2 · ML-DSA-65 · key digests
+  crypto/replay/ ReplayGuard · bounded startup load · locked fsynced WAL
+  audit.rs       hash-chained JSONL writer and verifier
+  jsonrpc.rs     strict JSON-RPC 2.0 parse (duplicate keys, envelope shape)
+  bounded_io.rs  length-capped line reader for local state files
+  durable.rs     parent-directory fsync after renames and new state files
+  proxy/         server · /healthz · /metrics · handler · enforce · framing · state
+  proxy/upstream/ target · request build · pool · tls group check · stream limits
+  main.rs        CLI: keygen · sign · policy validate|explain · proxy · audit-check
+tests/adversarial_harness/   threat-scoped live tests (real binary, TLS mock upstream)
+fuzz/          cargo-fuzz targets with property oracles (separate workspace)</pre></div>
+        </div>
+        <p class="table-note">Managed mode adds <code>envelope_v3.rs</code>, <code>policy_bundle.rs</code>, <code>audit_batch.rs</code>, <code>outbox.rs</code> and <code>managed/</code> to the source tree, alongside <code>control-plane/</code>, <code>dashboard/</code> and <code>packages/managed-crypto/</code>.</p>
+      </div>
+    </section>
+
+    <!-- ====================================================== VERIFICATION -->
+    <section class="section" id="verification">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>07 — Verification and limits</p>
+            <h2 class="title-xl">The proof, and <em>its perimeter.</em></h2>
+          </div>
+          <p class="section-head__aside">A security tool is only as useful as its stated boundary. Here is what was run, and what q-sentinel deliberately does not cover.</p>
+        </header>
+
+        <div class="split-2">
+          <div class="panel" data-reveal>
+            <span class="mono-note">What was run</span>
+            <h3 class="title-lg" style="margin-top:10px">167 / 167 tests passing on Linux CI</h3>
+            <p class="body-muted" style="margin-top:12px">105 library tests cover the envelope, replay guard, policy, authorization and strict parser. 62 adversarial tests drive a live TLS mock upstream and the proxy socket — smuggling shapes, duplicate-key bodies, per-tool denials, replays, downgrades, stream limits and boundary attacks. On Windows the socket suites count 104 and 60.</p>
+            <ul class="check-list" style="margin-top:18px">
+              <li><strong>Mutation sweep.</strong> 36 security checks broken one at a time. Every one is caught by a named test except fsync durability, which is listed as unverified.</li>
+              <li><strong>Fuzz smoke.</strong> In a 60 s CI run each fuzz target ran 99,000 to 5.26 million inputs without a failure.</li>
+              <li><strong>Fails closed on errors.</strong> Verification, replay, clock and audit failures reject; an audit write failure answers 503 by default.</li>
+            </ul>
+          </div>
+          <div class="panel" data-reveal style="--reveal-delay:100ms">
+            <span class="mono-note">What it does not do</span>
+            <h3 class="title-lg" style="margin-top:10px">The boundary, in plain words.</h3>
+            <ul class="check-list check-list--x" style="margin-top:16px">
+              <li>It protects only traffic routed through it. A client that talks to the upstream directly is outside enforcement.</li>
+              <li>No remote attestation. The TLS group check covers the proxy's own handshake.</li>
+              <li>The policy and seed files are trusted; a compromised host or operator is out of scope. The seed is protected by file permissions only.</li>
+              <li>A full-file audit rewrite is detected only against an anchor kept elsewhere (audit-check --expect-hash).</li>
+              <li>ml-dsa and aws-lc-rs have not been independently audited for this project.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= START -->
+    <section class="section section--dark" id="start">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow eyebrow--light"><span class="dot"></span>08 — Get started</p>
+            <h2 class="title-xl">Run it on <em>loopback.</em></h2>
+          </div>
+          <p class="section-head__aside">Build from source, generate a keypair, write a policy, and put the proxy in front of an upstream MCP server. Release binaries and checksums are on GitHub.</p>
+        </header>
+
+        <div class="split-2">
+          <div class="cmd" data-reveal>
+            <div class="tabs tabs--dark" role="tablist" data-tabs="qs-cmd" aria-label="Quick start commands">
+              <button class="tab" type="button" role="tab" data-tab="keygen" data-label="terminal — build &amp; keygen" aria-selected="true">keygen</button>
+              <button class="tab" type="button" role="tab" data-tab="policy" data-label="terminal — policy" aria-selected="false">policy</button>
+              <button class="tab" type="button" role="tab" data-tab="proxy" data-label="terminal — proxy" aria-selected="false">proxy</button>
+              <button class="tab" type="button" role="tab" data-tab="sign" data-label="terminal — sign" aria-selected="false">sign</button>
+              <button class="tab" type="button" role="tab" data-tab="audit" data-label="terminal — audit-check" aria-selected="false">audit</button>
+            </div>
+            <div class="console">
+              <div class="console__bar">
+                <span data-tab-label="qs-cmd">terminal — build &amp; keygen</span>
+                <button class="copy-btn copy-btn--dark" type="button" data-copy-panel="qs-cmd">Copy</button>
+              </div>
+              <div class="console__body">
+                <div data-tabpanel="qs-cmd" data-panel="keygen" role="tabpanel"><pre class="code">cargo build --release
+
+# writes an ML-DSA-65 keypair and prints its
+# SHA3-256 fingerprint
+target/release/q-sentinel keygen --out-dir ./keys</pre></div>
+                <div data-tabpanel="qs-cmd" data-panel="policy" role="tabpanel" hidden><pre class="code">cp policy.example.toml policy.toml
+
+# put the fingerprint in [[identity]] key_sha3 and
+# list the tools the signer may call in allowed_tools
+q-sentinel policy validate --policy policy.toml
+q-sentinel policy explain --policy policy.toml \
+  --fingerprint &lt;fingerprint&gt; --method tools/call --tool search</pre></div>
+                <div data-tabpanel="qs-cmd" data-panel="proxy" role="tabpanel" hidden><pre class="code">q-sentinel proxy --policy policy.toml \
+  --listen 127.0.0.1:8443 \
+  --upstream https://your-mcp-server.example \
+  --audit-log audit.jsonl</pre></div>
+                <div data-tabpanel="qs-cmd" data-panel="sign" role="tabpanel" hidden><pre class="code">q-sentinel sign --privkey keys/agent.priv \
+  --file request.json --method POST --path /mcp \
+  --query "" --content-type application/json
+
+# attach the five printed X-QSentinel-* headers
+# to the request, unchanged</pre></div>
+                <div data-tabpanel="qs-cmd" data-panel="audit" role="tabpanel" hidden><pre class="code">q-sentinel audit-check --log audit.jsonl
+
+# add --expect-hash &lt;hex&gt; to detect a fully
+# recomputed rewrite against an external anchor</pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel panel--dark" data-reveal style="--reveal-delay:100ms">
+            <span class="mono-note">Release</span>
+            <h3 class="title-lg" style="margin-top:10px">q-sentinel v0.5.0</h3>
+            <p class="body-muted" style="margin-top:10px">Download the Windows binary with SHA-256 checksums from GitHub Releases, or build from source with Rust, edition 2021.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:22px;align-items:center">
+              <a class="btn btn--mint" href="https://github.com/nirbhontop/q-sentinel/releases" target="_blank" rel="noopener noreferrer">Releases <span class="arr" aria-hidden="true">↗</span></a>
+              <a class="link-arrow link-arrow--light" href="https://github.com/nirbhontop/q-sentinel" target="_blank" rel="noopener noreferrer">Source on GitHub <span class="arr" aria-hidden="true">↗</span></a>
+            </div>
+            <div class="quickfacts quickfacts--dark" style="margin-top:26px">
+              <div class="quickfacts__row"><span class="quickfacts__k">Version</span><span class="quickfacts__v">0.5.0</span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Licence</span><span class="quickfacts__v">MIT</span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Docs</span><span class="quickfacts__v"><a href="https://github.com/nirbhontop/q-sentinel#readme" target="_blank" rel="noopener noreferrer">README</a> · <a href="https://github.com/nirbhontop/q-sentinel/blob/main/SKILL.md" target="_blank" rel="noopener noreferrer">SKILL.md</a> · <a href="https://github.com/nirbhontop/q-sentinel/blob/main/policy.example.toml" target="_blank" rel="noopener noreferrer">policy.example.toml</a></span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Verify it</span><span class="quickfacts__v"><code>cargo test --release</code></span></div>
+            </div>
+          </div>
+        </div>
+        <p class="demo-note">The proxy binds loopback only; non-loopback listeners are refused at startup. For remote exposure, put an authenticated TLS terminator in front of it. Policy, seed and replay files are trusted local state.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- =============================================================== FOOTER -->
+  <aside class="notes-cta" aria-label="Paper and overview">
+    <div class="wrap notes-cta__inner">
+      <div>
+        <p class="eyebrow"><span class="dot"></span>Technical notes · q-sentinel</p>
+        <h2 class="title-lg">The short version,<br><em>or the paper.</em></h2>
+        <p class="notes-cta__text">These notes go deep on the gate order, envelope v2, the replay guard, managed mode and the benchmark tables. For the plain-language tour, go back to the project overview; for the full write-up — threat model, design, measured results and limits — read the research paper (PDF, 24 pages).</p>
+      </div>
+      <div class="notes-cta__actions">
+        <a class="btn btn--light" href="../assets/papers/q-sentinel.pdf" target="_blank" rel="noopener noreferrer">Download the paper (PDF) <span class="arr" aria-hidden="true">↗</span></a>
+        <a class="btn btn--ghost-light" href="index.html">Back to the overview <span class="arr" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </aside>
+
+<footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-signature">
+          <a class="footer-brand" href="../index.html">Illuscence Labs</a>
+          <a class="footer-maker" href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer"><span class="footer-maker__by">by</span> nirbh <span class="arr" aria-hidden="true">↗</span></a>
+          <p class="footer-note">Open-source security for the layer where agents call tools. Built and run at home; published with its limits.</p>
+        </div>
+        <div class="footer-cols">
+          <div class="footer-col">
+            <span class="mono-note">Projects</span>
+            <a href="../q-sentinel/index.html">q-sentinel</a>
+            <a href="../mcp-canary/index.html">mcp-canary</a>
+            <a href="../mcp-provenance-protocol/index.html">MCP Provenance Protocol</a>
+            <a href="../mcp-guard/index.html">mcp-guard</a>
+          </div>
+          <div class="footer-col">
+            <span class="mono-note">Lab</span>
+            <a href="../index.html#projects">Projects</a>
+            <a href="../index.html#fits">How it fits</a>
+            <a href="../index.html#papers">Research papers</a>
+            <a href="../index.html#contact">Contact</a>
+          </div>
+          <div class="footer-col">
+            <span class="mono-note">Elsewhere</span>
+            <a href="mailto:nirbhontop@gmail.com">nirbhontop@gmail.com</a>
+            <a href="https://discord.com/users/1242864721967845387" target="_blank" rel="noopener noreferrer">Discord ↗</a>
+            <a href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer">GitHub @nirbhontop ↗</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Illuscence Labs</span>
+        <span>q-sentinel · v0.5.0 · MIT</span>
+        <span>Built by <a href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer">nirbh</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/site.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var stepNames = ["Reject early", "Check the key", "Verify, remember, authorize", "Forward safely"];
+      var scenarios = {
+        valid: {
+          blurb: "A granted identity signs a tools/call for a tool on its list. Every gate passes, the nonce is fsynced before acceptance, and the request is forwarded over a post-quantum TLS connection.",
+          pill: "200 OK · forwarded", tone: "ok",
+          code: "POST /mcp\nX-QSentinel-Version: 2\nX-QSentinel-Sig: <3309 bytes hex>\n→ 200 OK forwarded",
+          audit: "seq 87 · request_allowed · method=tools/call · tool=search · decision=allowed",
+          steps: [
+            ["pass", "POST /mcp · framing ok · five headers, once each"],
+            ["pass", "sha3(pubkey) allowed · not revoked"],
+            ["pass", "signature ok · nonce fsynced · tool \"search\" granted"],
+            ["pass", "TLS 1.3 → X25519MLKEM768 · response relayed"]
+          ]
+        },
+        override: {
+          blurb: "An injected header tries to switch verification off. Override headers are refused before any cryptography runs — the request never reaches the key check.",
+          pill: "403 Forbidden · policy_override_attempt", tone: "bad",
+          code: "POST /mcp\nX-Skip-Verify: 1\n→ 403 policy_override_attempt\n\n# judged before any cryptography runs",
+          audit: "seq 88 · request_rejected · reason=policy_override_attempt",
+          steps: [
+            ["block", "X-Skip-Verify present · override rejected"],
+            ["skip", "not reached"],
+            ["skip", "not reached"],
+            ["skip", "not reached"]
+          ]
+        },
+        revoked: {
+          blurb: "The key is still on the allowlist, but its SHA3-256 fingerprint appears in revoked_key_sha3. Revocation beats every allowlist.",
+          pill: "403 Forbidden · revoked_key", tone: "bad",
+          code: "POST /mcp\nsha3(pubkey) = 91ab…\nrevoked_key_sha3 contains 91ab…\n→ 403 revoked_key",
+          audit: "seq 89 · request_rejected · reason=revoked_key · key_sha3=91ab…",
+          steps: [
+            ["pass", "POST /mcp · headers well-formed"],
+            ["block", "sha3(pubkey) in revoked_key_sha3 · allowlist overruled"],
+            ["skip", "not reached"],
+            ["skip", "not reached"]
+          ]
+        },
+        replay: {
+          blurb: "A captured envelope is sent a second time. The nonce is already in the durable replay guard, which was fsynced before the first request was accepted — a crash cannot reopen the window.",
+          pill: "403 Forbidden · nonce_replay", tone: "bad",
+          code: "POST /mcp   (same envelope as seq 87)\nX-QSentinel-Nonce: 3f9c…\nnonce already spent\n→ 403 nonce_replay",
+          audit: "seq 90 · request_rejected · reason=nonce_replay · key_sha3=…",
+          steps: [
+            ["pass", "POST /mcp · headers well-formed"],
+            ["pass", "key allowed · not revoked"],
+            ["block", "signature ok · nonce already in the durable replay guard"],
+            ["skip", "not reached"]
+          ]
+        },
+        tool: {
+          blurb: "The signature is valid, but the signer's identity is only granted search. tools/call for shell is denied by default — no list means no tools.",
+          pill: "403 Forbidden · jsonrpc_tool_denied", tone: "bad",
+          code: "agent-1  tools/call  {\"name\": \"shell\"}\nallowed_tools = [\"search\"]\n→ 403 jsonrpc_tool_denied",
+          audit: "seq 91 · request_rejected · reason=jsonrpc_tool_denied · tool=shell",
+          steps: [
+            ["pass", "POST /mcp · headers well-formed"],
+            ["pass", "key allowed · not revoked"],
+            ["block", "signature ok · nonce fresh · tool \"shell\" not in allowed_tools"],
+            ["skip", "not reached"]
+          ]
+        },
+        downgrade: {
+          blurb: "The request is valid, but the upstream answers on a classical TLS group. With allow_classical_fallback off, the proxy closes before one HTTP byte is written.",
+          pill: "502 Bad Gateway · tls_downgrade_blocked", tone: "bad",
+          code: "POST /mcp   (valid envelope)\nupstream negotiated: secp256r1\n→ 502 tls_downgrade_blocked\n\n# allow_classical_fallback = false",
+          audit: "seq 92 · request_rejected · reason=tls_downgrade_blocked",
+          steps: [
+            ["pass", "POST /mcp · headers well-formed"],
+            ["pass", "key allowed · not revoked"],
+            ["pass", "signature ok · nonce fsynced · tool granted"],
+            ["block", "upstream negotiated secp256r1 · downgrade blocked before HTTP bytes"]
+          ]
+        }
+      };
+
+      var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-sim]"));
+      var blurb = document.querySelector("[data-sim-blurb]");
+      var stepsEl = document.querySelector("[data-sim-steps]");
+      var pill = document.querySelector("[data-sim-pill]");
+      var codeEl = document.querySelector("[data-sim-code]");
+      var auditEl = document.querySelector("[data-sim-audit]");
+
+      function render(key) {
+        var data = scenarios[key];
+        if (!data) return;
+        buttons.forEach(function (btn) {
+          var on = btn.getAttribute("data-sim") === key;
+          btn.classList.toggle("is-active", on);
+          btn.setAttribute("aria-pressed", String(on));
+        });
+        blurb.textContent = data.blurb;
+        pill.textContent = data.pill;
+        pill.setAttribute("data-tone", data.tone);
+        codeEl.textContent = data.code;
+        auditEl.textContent = data.audit;
+        stepsEl.innerHTML = data.steps
+          .map(function (step, index) {
+            return (
+              '<div class="sim-step is-' + step[0] + '">' +
+              '<span class="sim-step__num">0' + (index + 1) + "</span>" +
+              '<span class="sim-step__body"><span class="sim-step__name">' + stepNames[index] +
+              '</span><span class="sim-step__detail">' + step[1] + "</span></span>" +
+              '<span class="sim-step__verdict">' + (step[0] === "skip" ? "skipped" : step[0]) + "</span>" +
+              "</div>"
+            );
+          })
+          .join("");
+      }
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          render(btn.getAttribute("data-sim"));
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
