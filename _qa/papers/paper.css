@@ -1,0 +1,655 @@
+/* ==========================================================================
+   Illuscence Labs — research paper series (plain academic print style)
+   Mirrors q-sentinel-website/q-sentinel-paper.pdf: US Letter, 1in margins,
+   Times New Roman body, numbered sections, booktabs tables, blue citations,
+   grayscale diagrams/charts and a centred page number.
+   ========================================================================== */
+
+@page {
+  size: letter;
+  margin: 1in;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: #fff;
+  color: #000;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 10.8pt;
+  line-height: 1.25;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media screen {
+  body.paper-body { max-width: 8.5in; margin: 0 auto; padding: 1in; }
+}
+
+p { margin: 0; orphans: 2; widows: 2; }
+strong { font-weight: 700; color: #000; }
+em { font-style: italic; }
+sub, sup { font-size: 70%; line-height: 0; }
+a { color: #0000cc; text-decoration: none; }
+
+/* ---------------------------------------------------------------- title block */
+
+.paper-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0 6pt;
+  text-align: center;
+  break-after: avoid;
+}
+.paper-head > * { order: 4; }
+
+.paper-title {
+  order: 1;
+  max-width: 100%;
+  margin: 4pt 0 0;
+  font: 400 17.2pt/1.27 "Times New Roman", Times, serif;
+  letter-spacing: 0;
+  color: #000;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.paper-head .paper-subtitle {
+  order: 2;
+  max-width: 430pt;
+  margin: 4pt 0 0;
+  font: italic 400 11pt/1.3 "Times New Roman", Times, serif;
+  color: #000;
+  text-align: center;
+  text-indent: 0;
+  text-wrap: balance;
+}
+
+.paper-byline {
+  order: 3;
+  display: block;
+  width: auto;
+  margin: 12pt 0 0;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+.paper-byline address {
+  font: 400 12pt/1.32 "Times New Roman", Times, serif;
+  font-style: normal;
+  color: #000;
+}
+.paper-byline address br { display: none; }
+.paper-byline address strong {
+  display: block;
+  font: inherit;
+  font-weight: 400;
+  color: #000;
+}
+.paper-byline address span,
+.paper-byline address a {
+  display: block;
+  color: #000 !important;
+  font: inherit;
+  text-decoration: none !important;
+}
+.paper-byline address a {
+  margin-top: 1pt;
+  font: 400 10.5pt/1.3 "Courier New", Courier, monospace;
+}
+.paper-specs { display: none !important; }
+
+.paper-meta-row {
+  order: 4;
+  display: block;
+  margin: 11pt 0 0;
+  font: 400 12pt/1.3 "Times New Roman", Times, serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #000;
+}
+.paper-meta-row span { display: none; padding: 0; border: 0; }
+.paper-meta-row span::before { content: none !important; display: none !important; }
+.paper-meta-row span:last-child {
+  display: inline;
+  color: #000;
+  font: inherit;
+}
+
+/* ---------------------------------------------------------------- headings */
+
+.manuscript h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  margin: 15pt 0 6pt;
+  padding: 0;
+  border: 0;
+  font: 700 14.3pt/1.12 "Times New Roman", Times, serif;
+  letter-spacing: 0;
+  color: #000;
+  text-wrap: balance;
+  break-after: avoid;
+}
+.manuscript h3 .sec-num {
+  display: inline-block;
+  flex: 0 0 22pt;
+  font: inherit;
+  color: #000;
+}
+.manuscript h3.sec--plain { display: block; }
+.manuscript h3.sec--abstract {
+  display: block;
+  margin: 4pt 0 6pt;
+  font-size: 10.5pt;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.manuscript h4 {
+  margin: 11pt 0 3pt;
+  padding: 0;
+  border: 0;
+  font: 700 12pt/1.2 "Times New Roman", Times, serif;
+  letter-spacing: 0;
+  color: #000;
+  break-after: avoid;
+}
+.manuscript h5 {
+  margin: 9pt 0 3pt;
+  padding: 0;
+  font: 700 11pt/1.2 "Times New Roman", Times, serif;
+  letter-spacing: 0;
+  color: #000;
+  break-after: avoid;
+}
+
+/* ---------------------------------------------------------------- abstract + body text */
+
+.abstract {
+  max-width: 414pt;
+  margin: 0 auto;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: #fff !important;
+}
+.abstract p {
+  margin: 0;
+  font: 400 10pt/1.2 "Times New Roman", Times, serif;
+  color: #000;
+  text-align: justify;
+  text-indent: 1.5em;
+  orphans: 2;
+  widows: 2;
+}
+.abstract p + p { margin-top: 2pt; }
+.abstract code { font-size: 0.9em; }
+
+.manuscript p {
+  margin: 0;
+  font: 400 10.8pt/1.25 "Times New Roman", Times, serif;
+  letter-spacing: 0;
+  color: #000;
+  text-align: justify;
+  text-indent: 1.55em;
+  orphans: 2;
+  widows: 2;
+}
+.manuscript h3 + p,
+.manuscript h4 + p,
+.manuscript h5 + p,
+.manuscript .equation + p,
+.manuscript pre + p,
+.manuscript .grid2 + p {
+  text-indent: 0;
+}
+.manuscript h3 + .abstract { margin-top: 0; }
+
+.manuscript ul,
+.manuscript ol {
+  margin: 3pt 0 6pt;
+  padding-left: 22pt;
+}
+.manuscript ul { list-style: disc outside; }
+.manuscript ol { list-style: decimal outside; }
+.manuscript li {
+  margin: 0;
+  padding-left: 0;
+  font: 400 10.8pt/1.25 "Times New Roman", Times, serif;
+  color: #000;
+  text-align: justify;
+  orphans: 2;
+  widows: 2;
+}
+.manuscript li + li { padding-top: 2pt; }
+.manuscript li::marker {
+  color: #000;
+  font-family: inherit;
+  font-weight: 400;
+}
+
+/* ---------------------------------------------------------------- callouts + equations */
+
+.callout {
+  margin: 8pt 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: #fff !important;
+  break-inside: avoid;
+}
+.callout .label {
+  display: block;
+  margin: 0 0 1pt;
+  font: 700 10.8pt/1.25 "Times New Roman", Times, serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #000 !important;
+}
+.callout p {
+  margin: 0;
+  font: 400 10.8pt/1.25 "Times New Roman", Times, serif;
+  color: #000;
+  text-align: justify;
+  text-indent: 0;
+}
+
+.equation {
+  display: block;
+  margin: 7pt 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff !important;
+  text-align: center;
+  font: italic 400 10.8pt/1.3 "Times New Roman", Times, serif;
+  color: #000;
+  break-inside: avoid;
+}
+
+/* ---------------------------------------------------------------- inline code, links, code blocks */
+
+.manuscript code,
+.manuscript kbd,
+.manuscript .mono,
+.abstract code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  color: #000 !important;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.9em;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+.manuscript a,
+.manuscript p a,
+.manuscript li a,
+.manuscript figcaption a,
+.manuscript .callout a,
+.manuscript .references li a {
+  color: #0000cc;
+  text-decoration: none;
+}
+
+.manuscript pre {
+  margin: 6pt 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff !important;
+  color: #000 !important;
+  font: 400 7.9pt/1.32 "Courier New", Courier, monospace;
+  white-space: pre-wrap;
+  overflow: visible !important;
+  overflow-wrap: break-word;
+  break-inside: avoid;
+}
+.manuscript pre code {
+  background: none !important;
+  font: inherit;
+  padding: 0;
+}
+.manuscript pre .c { color: #000 !important; }
+
+/* ---------------------------------------------------------------- tables (booktabs style) */
+
+.table-cap {
+  margin: 8pt 0 4pt !important;
+  padding: 0;
+  font: 400 10pt/1.2 "Times New Roman", Times, serif !important;
+  color: #000;
+  text-align: left !important;
+  text-indent: 0 !important;
+  break-after: avoid;
+  break-inside: avoid;
+}
+.table-cap .t {
+  margin-right: 0;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #000;
+}
+.table-cap .t::after { content: "."; }
+.table-cap code {
+  padding: 0;
+  background: none;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.9em;
+  color: #000;
+}
+
+.table-wrap {
+  margin: 0 0 8pt;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  overflow: visible !important;
+  break-inside: auto;
+}
+
+.manuscript table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 8.8pt/1.28 "Times New Roman", Times, serif;
+  letter-spacing: 0;
+  color: #000;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.manuscript thead {
+  display: table-header-group;
+  background: #fff !important;
+  color: #000 !important;
+}
+.manuscript thead th {
+  padding: 3pt 5pt 2.5pt;
+  border: 0;
+  border-top: 0.9pt solid #000;
+  border-bottom: 0.5pt solid #000;
+  font: 700 0.98em/1.22 "Times New Roman", Times, serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #000 !important;
+  vertical-align: bottom;
+  background: transparent !important;
+}
+.manuscript tbody th,
+.manuscript td {
+  padding: 2.7pt 5pt;
+  border: 0;
+  vertical-align: top;
+  color: #000;
+  background: transparent !important;
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+}
+.manuscript tbody th {
+  font-family: inherit;
+  font-weight: 400;
+  font-size: inherit;
+  letter-spacing: 0;
+  white-space: normal;
+}
+.manuscript tbody tr { break-inside: avoid; }
+.manuscript tbody tr:nth-child(even) { background: transparent !important; }
+.manuscript tbody tr:last-child > th,
+.manuscript tbody tr:last-child > td {
+  border-bottom: 0.9pt solid #000;
+  padding-bottom: 3.2pt;
+}
+
+.manuscript td.num,
+.manuscript th.num {
+  text-align: right;
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: inherit;
+}
+.manuscript td.mono,
+.manuscript th.mono {
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.9em;
+}
+.manuscript td code,
+.manuscript th code { font-size: 0.94em; }
+.manuscript .t-ok,
+.manuscript .t-bad,
+.manuscript .t-warn { color: #000 !important; font-weight: 700; }
+
+/* compact / tight variants keep their narrower gutters */
+.manuscript .table-wrap.compact table { font-size: 8.2pt; }
+.manuscript .table-wrap.compact thead th { padding: 3pt 5pt 2.5pt; }
+.manuscript .table-wrap.compact td,
+.manuscript .table-wrap.compact tbody th { padding: 2.5pt 5pt; }
+.manuscript .table-wrap.tight table { table-layout: fixed; font-size: 7.7pt; }
+.manuscript .table-wrap.tight thead th { padding: 3pt 4pt 2.4pt; font-size: 7.4pt; }
+.manuscript .table-wrap.tight td,
+.manuscript .table-wrap.tight tbody th { padding: 2.6pt 4pt; overflow-wrap: anywhere; }
+.manuscript .table-wrap.tight tr:last-child > td,
+.manuscript .table-wrap.tight tr:last-child > th { padding-bottom: 3pt; }
+
+.manuscript p.table-note {
+  margin-top: 4pt;
+  font: 400 9pt/1.25 "Times New Roman", Times, serif;
+  color: #000;
+  text-indent: 0;
+}
+
+/* ---------------------------------------------------------------- figures (line drawings, grayscale charts) */
+
+.manuscript figure {
+  margin: 10pt 0;
+  padding: 0;
+  break-inside: avoid;
+}
+.manuscript figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+}
+.manuscript figcaption {
+  margin-top: 5pt;
+  font: 400 10pt/1.22 "Times New Roman", Times, serif;
+  color: #000;
+  text-align: left;
+  text-indent: 0;
+  break-inside: avoid;
+}
+.manuscript figcaption .t {
+  margin-right: 0;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #000;
+}
+.manuscript figcaption .t::after { content: "."; }
+.manuscript figcaption strong { font-weight: 700; color: #000; }
+.manuscript figcaption code {
+  font-size: 0.9em;
+  padding: 0;
+  background: none;
+}
+
+.fig-dark,
+.fig-light:has(> svg) {
+  padding: 6pt;
+  border: 0.6pt solid #000;
+  border-radius: 0;
+  background: #fff !important;
+  color: #000 !important;
+  break-inside: avoid;
+}
+.fig-light:has(.bars) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff !important;
+}
+.fig-dark svg rect,
+.fig-light svg rect { rx: 0; }
+.fig-dark svg text,
+.fig-light svg text { font-family: "Times New Roman", Times, serif !important; }
+
+/* bar charts */
+.bars {
+  display: grid;
+  gap: 4pt;
+  margin: 0;
+  padding: 5pt 0;
+  border-top: 0.8pt solid #000;
+  border-bottom: 0.8pt solid #000;
+  break-inside: avoid;
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: 104pt minmax(0, 1fr) 58pt;
+  align-items: center;
+  gap: 8pt;
+  margin: 0;
+  font: 400 7.6pt/1.25 "Courier New", Courier, monospace;
+  color: #000;
+}
+.bar-row.wide { grid-template-columns: 88pt minmax(0, 1fr) 108pt; }
+.bar-row .bar-label { line-height: 1.25; }
+.bar-row .bar-label b {
+  display: block;
+  font: 700 7.6pt/1.25 "Courier New", Courier, monospace;
+  color: #000;
+}
+.bar-row .bar-label small {
+  display: block;
+  font: 400 7pt/1.25 "Courier New", Courier, monospace;
+  color: #333;
+}
+.bar-track {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 1.2pt;
+  width: 100%;
+  height: 5pt;
+  border-radius: 0;
+  background: #e2e2e2;
+  overflow: hidden;
+}
+.bar-stack { display: grid; gap: 2.5pt; width: 100%; }
+.bar-fill { display: block; height: 100%; border-radius: 0; background: #666 !important; }
+.bar-fill.strong { background: #000 !important; }
+.bar-fill.soft { background: #b0b0b0 !important; }
+.bar-fill.mute { background: #b8b8b8 !important; }
+.bar-row .bar-value {
+  text-align: left;
+  white-space: nowrap;
+  font: inherit;
+  font-weight: 400;
+  color: #000;
+}
+.fig-light .small {
+  margin: 6pt 0 0;
+  font: 400 7.8pt/1.35 "Times New Roman", Times, serif;
+  color: #000;
+  text-align: left;
+  text-indent: 0;
+}
+.fig-light .small strong { font-weight: 400; }
+
+/* ---------------------------------------------------------------- misc helpers */
+
+.grid2 { display: block; margin: 6pt 0 8pt; }
+.grid2 > div + div { margin-top: 8pt; }
+.grid2 h5 { margin-top: 7pt; }
+
+.manuscript .two-col-list {
+  columns: 2;
+  column-gap: 20pt;
+  list-style: none;
+  margin: 4pt 0 8pt;
+  padding-left: 0;
+}
+.manuscript .two-col-list li {
+  margin: 0 0 1pt;
+  padding: 0;
+  font: 400 7.8pt/1.35 "Courier New", Courier, monospace;
+  text-align: left;
+  break-inside: avoid;
+}
+.manuscript .two-col-list li::marker { content: none; }
+.manuscript .two-col-list li::before { content: none; }
+
+.avoid { break-inside: avoid; }
+.new-page { break-before: page; }
+.small {
+  font: 400 8.4pt/1.35 "Times New Roman", Times, serif;
+  color: #000;
+  text-align: left;
+  text-indent: 0;
+}
+.nowrap { white-space: nowrap; }
+.center { text-align: center; }
+.divider { height: 0.75pt; background: #000; margin: 14pt 0; border: 0; }
+
+/* ---------------------------------------------------------------- references, footnotes, signature */
+
+.manuscript ol.refs {
+  list-style: none;
+  margin: 3pt 0 0;
+  padding-left: 2.2em;
+  counter-reset: ref;
+}
+.manuscript ol.refs li {
+  position: relative;
+  margin: 0 0 2.8pt;
+  padding: 0;
+  font: 400 9pt/1.25 "Times New Roman", Times, serif;
+  color: #000;
+  text-align: left;
+  counter-increment: ref;
+  break-inside: avoid;
+}
+.manuscript ol.refs li::before {
+  content: "[" counter(ref) "]";
+  position: absolute;
+  left: -2.2em;
+  top: 0;
+  width: 2.2em;
+  font: 400 9pt/1.25 "Times New Roman", Times, serif;
+  color: #000;
+}
+.manuscript ol.refs li a { color: #0000cc; text-decoration: none; overflow-wrap: anywhere; }
+.manuscript ol.refs li code { font-size: 0.92em; }
+.manuscript ol.refs li em { font-style: italic; }
+
+.manuscript p.footnote {
+  margin: 4pt 0 0;
+  font: 400 8pt/1.35 "Times New Roman", Times, serif;
+  color: #000;
+  text-align: left;
+  text-indent: 0;
+}
+.manuscript p.sig {
+  margin: 10pt 0 0;
+  padding: 0;
+  border: 0;
+  font: 400 9pt/1.3 "Times New Roman", Times, serif;
+  color: #000;
+  text-align: left;
+  text-indent: 0;
+  break-inside: avoid;
+}
+.manuscript p.sig a { color: #0000cc; }
