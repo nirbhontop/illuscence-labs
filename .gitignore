@@ -1,0 +1,24 @@
+# Vercel local project links and secrets
+.vercel/
+.env
+.env.*
+!.env.example
+
+# dependencies and caches
+node_modules/
+__pycache__/
+*.pyc
+
+# paper build scratch
+_qa/papers/out/
+
+# local QA scratch / screenshots / backups
+_qa/new/
+_qa/new2/
+_qa/site_pre_split/
+_qa/*.png
+_qa/*.jpg
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
