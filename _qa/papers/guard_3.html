@@ -1,0 +1,106 @@
+<h3 class="sec"><span class="sec-num">5</span> Implementation</h3>
+<p>mcp-guard v2.0.0 is written in Rust and depends on three crates: <code>regex</code>, <code>serde_json</code> and <code>rayon</code>, compiled into one executable with fat LTO. It replaces a TypeScript implementation whose only runtime requirement was Node.js; the original is kept unchanged under <code>bench/ts-baseline/</code> so every comparison in this paper can be reproduced. The design goal was identical observable behaviour with lower latency, not a new detection technique.</p>
+
+<h4>5.1 · One-pass regex prefilter</h4>
+<p>The original tested every rule's regular expression against every line of a file. The rewrite does not. Let <em>R</em> be a rule's expression, <em>T</em> a file's text and <em>L(T)</em> its lines. For any line ℓ ∈ <em>L(T)</em>, ℓ is a substring of <em>T</em>; therefore any match of <em>R</em> in ℓ is also a match of <em>R</em> in <em>T</em>. Equivalently, if <em>R</em> does not match <em>T</em>, then <em>R</em> matches no line of <em>T</em>. The implementation first runs one multi-pattern scan (a <code>RegexSet</code>) over the whole text <em>T</em>. Only rules that matched somewhere are then re-run line by line to recover line numbers.</p>
+<p>The prefilter can produce false candidates — for example, a pattern whose whitespace class spans a newline can match across lines without matching any single line — but no false negatives, so the set of findings and their order are unchanged. The <code>regex</code> crate guarantees time linear in the pattern and input sizes, the finite-automata behaviour Cox argues for [6]. The prefilter's own speed contribution was not isolated by an ablation, so no quantitative claim is made for it.</p>
+
+<h4>5.2 · Parallel walk and audit</h4>
+<p>Subdirectories are walked as parallel tasks on rayon's work-stealing scheduler, a design lineage traced to Blumofe and Leiserson [7]. Each directory's entries are sorted by name before dispatch; subdirectory results are merged back in that order, so findings appear in a deterministic sequence independent of thread scheduling. Candidate files are then read and audited in parallel and merged in the same entry order. The walk collects only candidates: files whose names are not recognised are counted neither as checked nor as read.</p>
+
+<h4>5.3 · Behavioural parity decisions</h4>
+<p>Matching the original's observable behaviour required encoding JavaScript regular-expression semantics explicitly, because Rust's regex engine is Unicode-aware by default: <code>\w</code>, <code>\d</code>, <code>\b</code> and case-insensitivity are ASCII-only in the new patterns; <code>.</code> excludes <code>\n</code>, <code>\r</code>, U+2028 and U+2029; and <code>\s</code> includes U+FEFF. JSON values are stringified the way JavaScript's <code>String(value)</code> would for the shapes that can appear (numbers, arrays, objects, null). The <code>.cursor/rules/</code> test is applied to the directory's absolute path, as in the original, and quirks such as MCP-001 requiring <code>-y</code> are preserved rather than fixed.</p>
+
+<h4>5.4 · Deliberate differences</h4>
+<p>Three differences from the TypeScript baseline are intentional. Directory entries are visited in sorted-name order, whereas Node used the operating system's order — this is what makes output deterministic. The tool is no longer zero-dependency: <code>regex</code>, <code>serde_json</code> and <code>rayon</code> replace the Node standard library and are compiled in, so no runtime is needed. And a top-level JSON value in an MCP file that is valid JSON but not an object (for example <code>null</code>) yields no findings, where the original crashed; malformed JSON still produces the LOW MCP-000 finding in both.</p>
+
+<h3 class="sec"><span class="sec-num">6</span> Evaluation</h3>
+<p>The evaluation answers two narrow questions: does the Rust build behave like the TypeScript original on the same input, and how long does each take to finish on trees of different sizes? It does not answer whether the rules detect real attacks well; no precision or recall evaluation was performed (§7).</p>
+
+<h4>6.1 · Correctness: parity with the original</h4>
+<p><code>bench/parity.mjs</code> runs both command-line tools on the same directory and requires identical stdout in both text and <code>--json</code> modes, plus identical exit codes. Four trees were compared: synthetic trees of 200, 20,000 and 200,000 files — each containing a mix of MCP configs (including malformed JSON), rule files with hidden characters and secrets, and <code>.env</code> files — and the mcp-guard repository itself, including <code>target/</code>. All four matched byte for byte. Real-world trees tried (the repository and a Cargo registry directory) produced zero findings, so <em>non-trivial</em> finding output is exercised only by the synthetic fixtures and by the test suite.</p>
+<p><code>cargo test --release</code> passes ten tests: three ported from the original suite and seven added edge cases. Table 4 lists what each one pins down.</p>
+
+<p class="table-cap"><span class="t">Table 4</span> The ten Rust tests (3 ported from the original suite, 7 edge cases added for the rewrite). Three of them — malformed and non-object JSON, CRLF line numbers, and ignored directories — also document the deliberate differences from the TypeScript build.</p>
+<div class="table-wrap compact allow-break">
+<table>
+<colgroup><col style="width:46%"><col style="width:54%"></colgroup>
+<thead><tr><th>Test</th><th>Behaviour pinned</th></tr></thead>
+<tbody>
+<tr><td class="mono">flags_root_exposure_unpinned_npx_and_hardcoded_credential</td><td>Core MCP rules fire and the score is the weighted sum.</td></tr>
+<tr><td class="mono">detects_hidden_unicode_exfiltration_and_override_in_cursorrules</td><td>INJ-001, INJ-002 and INJ-003 on a <code>.cursorrules</code> file.</td></tr>
+<tr><td class="mono">clean_workspace_scores_100</td><td>A clean workspace produces no findings and score 100.</td></tr>
+<tr><td class="mono">malformed_json_is_low_severity_and_non_object_json_is_ignored</td><td>MCP-000 is LOW; valid non-object JSON yields nothing.</td></tr>
+<tr><td class="mono">shell_interpreter_and_servers_alias</td><td>MCP-003, and the fallback from <code>mcpServers</code> to <code>servers</code>.</td></tr>
+<tr><td class="mono">env_file_ignored_only_when_listed_in_gitignore</td><td>ENV-001 depends on the root <code>.gitignore</code> entry.</td></tr>
+<tr><td class="mono">secrets_report_line_numbers_including_crlf_files</td><td>Line numbers for signature matches, CRLF included.</td></tr>
+<tr><td class="mono">ignored_dirs_and_env_example_are_skipped</td><td>Ignored directories and <code>.env.example</code> are never read.</td></tr>
+<tr><td class="mono">cursor_rules_directory_files_get_injection_checks</td><td>Files below <code>.cursor/rules/</code> receive injection rules.</td></tr>
+<tr><td class="mono">score_floors_at_zero</td><td>The additive score never drops below 0.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h4>6.2 · Latency</h4>
+<p><strong>Method.</strong> Each tool is started as a fresh process (spawn to exit) with stdout piped and discarded. Thirty measured runs follow three warm-ups, and the two tools are interleaved per iteration; we report the median. <strong>Platform.</strong> Intel Core i7-13650HX (20 logical CPUs), Windows 11, Node v26.13.0, warm file cache, SSD. <strong>Fixtures.</strong> Synthetic: one file in 25 is a config, rule or <code>.env</code> file and the rest are roughly 2 KB source-like filler files. The raw output is checked in as <code>bench/results-win11-i7-13650HX.txt</code>.</p>
+
+<p class="table-cap"><span class="t">Table 5</span> Median wall-clock time of a fresh process per run; 30 measured runs after 3 warm-ups, tools interleaved. Source: <code>bench/results-win11-i7-13650HX.txt</code>. The ratio column is Rust ÷ Node, used for the bar lengths in Figure 2.</p>
+<div class="table-wrap tight">
+<table>
+<colgroup><col style="width:30%"><col style="width:22%"><col style="width:20%"><col style="width:14%"><col style="width:14%"></colgroup>
+<thead><tr><th>Tree</th><th class="num">Node / TypeScript, ms</th><th class="num">Rust, ms</th><th class="num">Speed-up</th><th class="num">Ratio</th></tr></thead>
+<tbody>
+<tr><td>200 files (synthetic)</td><td class="num">126.5</td><td class="num">30.2</td><td class="num"><strong>4.2×</strong></td><td class="num">0.239</td></tr>
+<tr><td>20,000 files (synthetic)</td><td class="num">762.0</td><td class="num">81.9</td><td class="num"><strong>9.3×</strong></td><td class="num">0.107</td></tr>
+<tr><td>200,000 files (synthetic)</td><td class="num">4,805.7</td><td class="num">387.8</td><td class="num"><strong>12.4×</strong></td><td class="num">0.081</td></tr>
+<tr><td>this repository incl. <code>target/</code></td><td class="num">91.3</td><td class="num">18.6</td><td class="num"><strong>4.9×</strong></td><td class="num">0.204</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure>
+  <div class="fig-light">
+    <div class="bars">
+      <div class="bar-row wide">
+        <span class="bar-label"><b>200 files</b><small>synthetic</small></span>
+        <span class="bar-stack" aria-hidden="true">
+          <span class="bar-track"><span class="bar-fill mute" style="width:100%"></span></span>
+          <span class="bar-track"><span class="bar-fill strong" style="width:23.9%;"></span></span>
+        </span>
+        <span class="bar-value">126.5 → 30.2 ms</span>
+      </div>
+      <div class="bar-row wide">
+        <span class="bar-label"><b>20,000 files</b><small>synthetic</small></span>
+        <span class="bar-stack" aria-hidden="true">
+          <span class="bar-track"><span class="bar-fill mute" style="width:100%"></span></span>
+          <span class="bar-track"><span class="bar-fill strong" style="width:10.75%;"></span></span>
+        </span>
+        <span class="bar-value">762.0 → 81.9 ms</span>
+      </div>
+      <div class="bar-row wide">
+        <span class="bar-label"><b>200,000 files</b><small>synthetic</small></span>
+        <span class="bar-stack" aria-hidden="true">
+          <span class="bar-track"><span class="bar-fill mute" style="width:100%"></span></span>
+          <span class="bar-track"><span class="bar-fill strong" style="width:8.07%;"></span></span>
+        </span>
+        <span class="bar-value">4,805.7 → 387.8 ms</span>
+      </div>
+      <div class="bar-row wide">
+        <span class="bar-label"><b>This repo</b><small>incl. target/</small></span>
+        <span class="bar-stack" aria-hidden="true">
+          <span class="bar-track"><span class="bar-fill mute" style="width:100%"></span></span>
+          <span class="bar-track"><span class="bar-fill strong" style="width:20.4%;"></span></span>
+        </span>
+        <span class="bar-value">91.3 → 18.6 ms</span>
+      </div>
+    </div>
+    <p class="small" style="margin:7pt 0 0"><strong style="color:#b8b8b8">■</strong> Node / TypeScript original &nbsp; <strong style="color:#000000">■</strong> Rust v2.0.0. Each upper bar is the Node time (full width); the lower bar is the Rust time to the same scale. Median wall-clock, fresh process, warm cache, one machine.</p>
+  </div>
+  <figcaption><span class="t">Figure 2</span> Median wall-clock latency of the TypeScript original and the Rust rewrite on four trees. Bars scale to the Node time within each row; the 4.2×–12.4× ratios are the medians of 30 interleaved runs, not production speed-ups.</figcaption>
+</figure>
+
+<h4>6.3 · What explains the speed-up</h4>
+<p>A first, single-threaded Rust build measured about 2.3× on both the 20,000- and 200,000-file trees. In-process phase timing on the 20,000-file tree showed the directory walk and the audit phase each costing on the order of 100 ms or more, and repeated scans inside one process were no faster than the first — ruling out one-time regex compilation as the cause. The cost is per-file system calls. Parallelising the walk and the audit on rayon raised the end-to-end speed-up to 9.3× and 12.4×; most of the large-tree gain is therefore attributable to parallel I/O rather than to the language change. The one-pass prefilter's separate contribution was not isolated by an ablation. At 200 files the gap is dominated by process start-up cost — Node's runtime boot against a native executable — not by scanning.</p>
+
+<div class="callout warn"><span class="label">Reading the numbers with care</span>
+<p>These results come from one machine, one operating system, synthetic fixtures and a warm file cache. Cold-cache, Linux and macOS behaviour was not measured; small-tree results mostly measure process start-up; the fixtures are generated by <code>bench/gen-fixtures.mjs</code> with one in 25 files being a config or rule file. No production speed-up is claimed. A single-threaded Rust build measured only about 2.3× on the large trees, so the headline ratios describe parallel I/O on this host as much as the implementation.</p></div>

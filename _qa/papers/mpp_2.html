@@ -1,0 +1,151 @@
+<h3 class="sec"><span class="sec-num">3</span> Design</h3>
+<p>MPP has three layers: an <em>envelope</em> that makes one provenance claim verifiable, a <em>lineage DAG</em> reconstructed from envelopes, and a <em>verdict</em> that reports what held. Figure 1 shows the worked workflow used throughout the tests and the benchmark: five data objects, five distinct operator keys, and one node with two parents signed by different operators.</p>
+
+<figure>
+  <div class="fig-light">
+    <svg viewBox="0 0 960 300" role="img" aria-label="MPP worked lineage DAG: a GitHub issue origin signed by the github operator leads to issue parse, then a priority classification; both the parsed issue and the classification are parents of a final assessment signed by a fourth operator, which leads to an agent response signed by a fifth. Each edge binds the parent content digest." xmlns="http://www.w3.org/2000/svg" font-family="'Times New Roman', Times, serif">
+      <defs>
+        <marker id="mp-arrow" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="7" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 3 L0 6 Z" fill="#000000"/></marker>
+      </defs>
+
+      <!-- A -->
+      <rect x="8" y="118" width="138" height="86" rx="6" fill="#fff" stroke="#000000"/>
+      <rect x="8" y="118" width="138" height="4" rx="2" fill="#888888"/>
+      <text x="18" y="140" fill="#000000" font-size="9.8" font-weight="700" font-family="Times New Roman, Times, serif">A · GitHub Issue</text>
+      <text x="18" y="155" fill="#000000" font-size="7.6" font-weight="600">ORIGIN · op github</text>
+      <text x="18" y="169" fill="#333333" font-size="7.4">source_version</text>
+      <text x="18" y="180" fill="#333333" font-size="7.4">observed_at</text>
+      <text x="18" y="194" fill="#555555" font-size="7.2">pid = mpp:obj:&lt;digest&gt;</text>
+
+      <!-- B -->
+      <rect x="204" y="118" width="140" height="86" rx="6" fill="#fff" stroke="#000000"/>
+      <rect x="204" y="118" width="140" height="4" rx="2" fill="#888888"/>
+      <text x="214" y="140" fill="#000000" font-size="9.8" font-weight="700" font-family="Times New Roman, Times, serif">B · Issue Parse</text>
+      <text x="214" y="155" fill="#000000" font-size="7.6" font-weight="600">DERIVED · op parser</text>
+      <text x="214" y="169" fill="#333333" font-size="7.4">parents: [A]</text>
+      <text x="214" y="180" fill="#333333" font-size="7.4">edge → content_digest(A)</text>
+      <text x="214" y="194" fill="#555555" font-size="7.2">descriptor: issue-parse</text>
+
+      <!-- C -->
+      <rect x="400" y="14" width="148" height="86" rx="6" fill="#fff" stroke="#000000"/>
+      <rect x="400" y="14" width="148" height="4" rx="2" fill="#888888"/>
+      <text x="410" y="36" fill="#000000" font-size="9.8" font-weight="700" font-family="Times New Roman, Times, serif">C · Priority Classifier</text>
+      <text x="410" y="51" fill="#000000" font-size="7.6" font-weight="600">DERIVED · op classifier</text>
+      <text x="410" y="65" fill="#333333" font-size="7.4">parents: [B]</text>
+      <text x="410" y="76" fill="#333333" font-size="7.4">edge → content_digest(B)</text>
+      <text x="410" y="90" fill="#555555" font-size="7.2">descriptor: classify</text>
+
+      <!-- D -->
+      <rect x="612" y="100" width="160" height="122" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
+      <rect x="612" y="100" width="160" height="4" rx="2" fill="#000000"/>
+      <text x="622" y="122" fill="#000000" font-size="9.8" font-weight="700" font-family="Times New Roman, Times, serif">D · Final Assessment</text>
+      <text x="622" y="137" fill="#000000" font-size="7.6" font-weight="700">DERIVED · op assessor</text>
+      <text x="622" y="152" fill="#000000" font-size="7.6" font-weight="600">2 parents, 2 edges:</text>
+      <text x="622" y="164" fill="#333333" font-size="7.4">→ B  content_digest(B)</text>
+      <text x="622" y="175" fill="#333333" font-size="7.4">→ C  content_digest(C)</text>
+      <text x="622" y="189" fill="#333333" font-size="7.4">signed by 4th key</text>
+      <text x="622" y="203" fill="#555555" font-size="7.2">multi-parent · cross-operator</text>
+      <text x="622" y="214" fill="#555555" font-size="7.2">descriptor: assess-merge</text>
+
+      <!-- E -->
+      <rect x="818" y="118" width="134" height="86" rx="6" fill="#fff" stroke="#000000"/>
+      <rect x="818" y="118" width="134" height="4" rx="2" fill="#888888"/>
+      <text x="828" y="140" fill="#000000" font-size="9.8" font-weight="700" font-family="Times New Roman, Times, serif">E · Agent Response</text>
+      <text x="828" y="155" fill="#000000" font-size="7.6" font-weight="600">DERIVED · op responder</text>
+      <text x="828" y="169" fill="#333333" font-size="7.4">parents: [D]</text>
+      <text x="828" y="180" fill="#333333" font-size="7.4">edge → content_digest(D)</text>
+      <text x="828" y="194" fill="#555555" font-size="7.2">signed by 5th key</text>
+
+      <!-- edges -->
+      <line x1="146" y1="161" x2="198" y2="161" stroke="#000000" stroke-width="1.6" marker-end="url(#mp-arrow)"/>
+      <text x="172" y="154" text-anchor="middle" fill="#444444" font-size="6.8">edge</text>
+
+      <path d="M344 148 C 372 148, 372 57, 394 57" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#mp-arrow)"/>
+      <text x="360" y="98" text-anchor="middle" fill="#444444" font-size="6.8" transform="rotate(-90 360 98)">edge → B</text>
+
+      <path d="M344 174 C 560 174, 560 150, 606 150" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#mp-arrow)"/>
+      <text x="512" y="158" text-anchor="middle" fill="#444444" font-size="6.8">edge → B (content_digest)</text>
+
+      <path d="M548 57 C 580 57, 580 128, 606 128" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#mp-arrow)"/>
+      <text x="580" y="96" text-anchor="middle" fill="#444444" font-size="6.8">edge → C</text>
+
+      <line x1="772" y1="161" x2="812" y2="161" stroke="#000000" stroke-width="1.6" marker-end="url(#mp-arrow)"/>
+      <text x="792" y="154" text-anchor="middle" fill="#444444" font-size="6.8">edge</text>
+
+      <!-- footnote band -->
+      <rect x="8" y="244" width="944" height="44" rx="6" fill="#ffffff" stroke="#888888"/>
+      <text x="20" y="262" fill="#000000" font-size="7.8"><tspan font-weight="700">Worked DAG (benchmark and tests):</tspan> 5 objects · 5 operator keys · 5 parent edges · 1 multi-parent node · all 5 objects and all 5 edges verified.</text>
+      <text x="20" y="277" fill="#444444" font-size="7.6">A verifier holding only these envelopes reconstructs the graph; each edge binds pid + content_digest and is covered by the child's signature.</text>
+    </svg>
+  </div>
+  <figcaption><span class="t">Figure 1</span> <strong>Multi-parent lineage in MPP.</strong> Object D derives from two parents produced and signed by different operators. Each parent edge binds the exact content digest, so swapping or altering a parent breaks edge verification. The benchmark builds this workflow from five real signed envelopes and reconstructs it from the envelopes alone.</figcaption>
+</figure>
+
+<h4>3.1 · The provenance envelope and its signed view</h4>
+<p>An envelope is a JSON object carried in MCP next to the data it describes (in <code>result._meta["dev.mpp.v0/provenance"]</code> per the protocol notes). It never embeds the content — only its digest and size. Table 2 summarises the fields.</p>
+
+<p class="table-cap"><span class="t">Table 2</span> The MPP envelope. The <strong>signed view</strong> is the JCS canonicalization of the envelope with <code>sig.jws</code> and <code>anchor</code> removed. Excluding <code>anchor</code> lets a receipt be attached after signing; excluding only the signature value (not the algorithm or key id) binds the key identity into the signature.</p>
+<div class="table-wrap compact">
+<table>
+<colgroup><col style="width:20%"><col style="width:44%"><col style="width:36%"></colgroup>
+<thead><tr><th>Field</th><th>Meaning</th><th>Present / signed</th></tr></thead>
+<tbody>
+<tr><td class="mono">mpp</td><td>Protocol version string, <code>"0.1"</code>.</td><td>Always · signed</td></tr>
+<tr><td class="mono">pid</td><td>Provenance identifier of the claim. In v0.1 content-addressed as <code>mpp:obj:&lt;digest&gt;</code>.</td><td>Always · signed</td></tr>
+<tr><td class="mono">object</td><td><code>content.digest</code> (BLAKE3 by default, SHA-256 allowed for interop), optional <code>text_digest</code>, <code>hash_alg</code>, <code>canon: "jcs"</code>; <code>media_type</code>; <code>size</code>.</td><td>Always · signed</td></tr>
+<tr><td class="mono">source</td><td><code>origin_id</code>, <code>source_version</code>, <code>observed_at</code> — where an origin object came from and how fresh the claim is.</td><td>Origin only · signed</td></tr>
+<tr><td class="mono">transform</td><td><code>descriptor</code> (a claim about what was done, not a proof), <code>actor</code>, <code>performed_at</code>, and <code>parents[]</code>.</td><td>Derived only · signed</td></tr>
+<tr><td class="mono">parents[]</td><td>Each entry: <code>pid</code>, <code>content_digest</code>, PROV <code>relation</code> (<code>wasDerivedFrom</code>); optional <code>field</code> and <code>parent_field</code> JSON Pointers.</td><td>≥ 1 for derived · signed</td></tr>
+<tr><td class="mono">trace_id</td><td>Optional OpenTelemetry correlation identifier.</td><td>Optional · signed</td></tr>
+<tr><td class="mono">sig</td><td><code>alg</code> (EdDSA implemented; ML-DSA-65 and SLH-DSA are reserved, rejected at sign/verify), <code>kid</code> (RFC 7638 JWK thumbprint), <code>jws</code> (detached-JWS-style signature).</td><td>Always · <code>jws</code> is the signature</td></tr>
+<tr><td class="mono">anchor</td><td>Optional transparency-log receipt (SCITT); carried opaquely in v0.1.</td><td>Optional · excluded from signed view</td></tr>
+</tbody>
+</table>
+</div>
+<p>Canonicalization is delegated to a vetted implementation of RFC 8785 (the <code>serde_jcs</code> crate, with the TypeScript SDK matching it on the shared vectors) rather than hand-rolled; reserializing a parsed envelope with different whitespace or member order does not break integrity because the signature and digest are computed over the JCS form. SHA-256 and BLAKE3 are both implemented as multihash-style <code>alg:hex</code> digests; BLAKE3 is the default. The TypeScript SDK independently implements envelope creation, signing, verification and JCS over <code>@noble/ed25519</code> and <code>@noble/hashes</code>, and is checked against Rust-generated signatures.</p>
+
+<h4>3.2 · Lineage: content-addressed nodes, multi-parent edges</h4>
+<p>A verifier collects envelopes and builds a directed graph keyed by <code>pid</code>. An envelope with <code>source</code> and no parents is an origin; an envelope with <code>transform.parents</code> is derived. Each parent entry contributes one edge from child to parent, and edge verification requires that the referenced parent exists and that its <code>object.content.digest</code> equals the edge's <code>content_digest</code>. A node with two or more parents is a merge; when those parents were signed under different keys the edge crosses operator boundaries, which is the cross-server case MPP exists for.</p>
+<p>Reconstruction is order-independent: envelopes may arrive in any order, optionally several about the same content. The lineage crate rejects cycles and duplicate-node contradictions, reports disconnected components, creates gap nodes for missing parents, and enforces limits before allocating: by default at most 10,000 nodes, 100,000 edges, depth 1,000 and 100 parents per node. Graph traversal is iterative; no recursion runs on attacker-controlled depth. Field-level edges (<code>field</code>, <code>parent_field</code>) are modelled in the schema but record-level edges are what the v0.1 verifier exercises.</p>
+
+<h4>3.3 · Partiality: gap nodes and completeness</h4>
+<p>When a parent is referenced but its envelope is absent from the set, when an object is present without a valid signature, when a participating adapter observed a result with no envelope, or when a signature is present but the key is unknown under policy, the graph gains a typed <em>gap node</em>. Gaps are part of the graph, not an error. Completeness is then scored as the fraction of present (non-gap) nodes all of whose ancestors reach origins without crossing a gap; per-node states are <code>Complete</code>, <code>Incomplete</code> (listing missing ancestors), <code>Invalid</code>, or <code>Origin</code>. A graph with gaps is valid MPP — it is reported as incomplete, which is the honest result and the reason a lying omitter can lower its own verdict but cannot silently raise it.</p>
+
+<h4>3.4 · The verdict: six axes, three tiers, no truth</h4>
+<p>Verification produces a per-node and whole-graph verdict. Each axis is a state — <code>Pass</code>, <code>Fail</code>, <code>Degraded</code> or <code>NotApplicable</code> — never a single “trusted” boolean. Table 3 defines the axes and how each is evaluated in v0.1.0.</p>
+
+<p class="table-cap"><span class="t">Table 3</span> The six axes. There is intentionally no axis for transformation correctness or source truthfulness; the <code>Verdict</code> type has no such field.</p>
+<div class="table-wrap compact">
+<table>
+<colgroup><col style="width:16%"><col style="width:37%"><col style="width:47%"></colgroup>
+<thead><tr><th>Axis</th><th>Question</th><th>Evaluation in v0.1.0</th></tr></thead>
+<tbody>
+<tr><td><strong>Integrity</strong></td><td>Do the bytes match the claimed content digest?</td><td>Content hashed under the declared algorithm and canonicalization; compared to <code>object.content.digest</code>.</td></tr>
+<tr><td><strong>Authenticity</strong></td><td>Is the signature valid for the claimed key?</td><td>Ed25519 verify over the JCS signed view using the key identified by <code>sig.kid</code>.</td></tr>
+<tr><td><strong>Trust</strong></td><td>Is the signer acceptable under policy?</td><td>Trust policy: key enrolled, not revoked at signing time, rotation respected. Unenrolled keys are T0.</td></tr>
+<tr><td><strong>Freshness</strong></td><td>Is the information current rather than authentic-but-stale?</td><td>Origin with a non-empty <code>source_version</code> passes; present-but-unversioned degrades; derived objects are not applicable (inherited).</td></tr>
+<tr><td><strong>Completeness</strong></td><td>Does lineage reach an origin with no gaps?</td><td>Completeness over the reconstructed DAG; a node with a gap ancestor degrades with the count of missing ancestors.</td></tr>
+<tr><td><strong>Consistency</strong></td><td>Do all statements seen about the same content agree on parentage?</td><td>Graph-level check across envelopes sharing a content digest; conflicting parentage marks involved nodes <code>Fail</code>.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="grid2">
+  <div>
+    <h5>Trust tiers</h5>
+    <ul>
+      <li><strong>T0 · Untrusted.</strong> Unknown or self-signed key, or failed crypto. Authenticity may hold; trust does not.</li>
+      <li><strong>T1 · Known.</strong> Signature valid and key enrolled in the configured policy (explicit <code>VerifyingKey</code>; the <code>.well-known/mcp.json</code> discovery path is designed but not implemented).</li>
+      <li><strong>T2 · Anchored.</strong> Defined for statements additionally present in a trusted transparency log. In v0.1.0 it can only be assigned to a key enrolled at T2 in policy; no SCITT client exists, so no real log earns it yet.</li>
+    </ul>
+  </div>
+  <div>
+    <h5>Bounded by construction</h5>
+    <ul>
+      <li>Envelope parse limit: 256 KiB; content size limit: 16 MiB.</li>
+      <li>Graph limits: 10,000 nodes · 100,000 edges · depth 1,000 · 100 parents per node (configurable; checked before allocation).</li>
+      <li>Iterative graph algorithms only; <code>#![forbid(unsafe_code)]</code> on every crate, each with minimal dependencies.</li>
+      <li>Core crypto crates: <code>blake3</code>, <code>sha2</code>, <code>ed25519-dalek</code>, <code>base64</code>, <code>serde_jcs</code>; <code>serde_json</code> built with <code>preserve_order</code>.</li>
+    </ul>
+  </div>
+</div>
