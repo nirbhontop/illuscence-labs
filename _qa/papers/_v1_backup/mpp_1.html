@@ -1,0 +1,72 @@
+<div class="paper-meta-row"><span>MP-01</span><span>Preprint</span><span>v0.1.0 · protocol 0.1</span><span>26 December 2026</span></div>
+<h1 class="paper-title">Signed, content-addressed multi-parent data lineage for MCP tool chains</h1>
+<p class="paper-subtitle">The MCP Provenance Protocol (MPP): what it pins down, what it verifies, and what it refuses to claim</p>
+<div class="paper-byline">
+  <address>
+    <strong>Nirbhaya Shiwakoti</strong>
+    <span>MCP Provenance Protocol project · Nepal</span><br>
+    <a href="https://github.com/nirbhontop/mcp-provenance-protocol">github.com/nirbhontop/mcp-provenance-protocol</a>
+  </address>
+  <dl class="paper-specs">
+    <div><dt>Host</dt><dd>Windows 11 x86_64 · Intel Core i7-13650HX, 20 logical CPUs · release profile (benchmark, commit dbf2fed)</dd></div>
+    <div><dt>Toolchain</dt><dd>Rust workspace, MSRV 1.75 · independent TypeScript SDK · Apache-2.0</dd></div>
+    <div><dt>Evidence</dt><dd>benchmarks/results/phase3.json (13 Dec 2026) · 80 tests (68 Rust + 12 TypeScript) · 6 shared conformance vectors</dd></div>
+  </dl>
+</div>
+
+<h3 class="sec"><span class="sec-num">00</span> Abstract</h3>
+<div class="abstract">
+  <p>When an AI agent assembles one answer from several independent Model Context Protocol (MCP) servers, execution logs record which calls happened, not where the data came from. That a final report is a derivative of an issue, a classification and a ticket — unaltered, signed by the operator that produced each step, checkable by someone who ran none of it — is a different claim, and nothing in MCP carries it. The MCP Provenance Protocol (MPP) is a <strong>composition protocol</strong> that pins the design decisions needed for cross-server data lineage: Ed25519 signatures over an RFC 8785 JCS canonical signed view, BLAKE3 or SHA-256 content digests, detached JWS-style envelopes in W3C PROV vocabulary, content-addressed multi-parent edges, explicit gap nodes for missing lineage, and a six-axis verdict. It invents no cryptographic primitive.</p>
+  <p>Version 0.1.0 ships five protocol crates and an independent TypeScript SDK with 80 passing tests (68 Rust, 12 TypeScript) and six shared conformance vector files consumed by both languages. A measurement workbench builds a five-object, five-operator workflow with one multi-parent merge, reconstructs the DAG from the envelopes alone and verifies all five objects and edges; five adversarial scenarios are detected. On 20,000 iterations on one machine, signing had a median of 69.3 µs, authenticity verification 117.7 µs, integrity verification 6.0 µs and a BLAKE3 content digest 0.4 µs; a 136-byte content object produced a 648-byte envelope. Nothing here establishes that a transformation was performed correctly or that a source was truthful: the verdict answers who asserted what, under which policy, and where evidence is missing. MCP middleware, SCITT anchoring and large-graph benchmarks are not implemented, and the paper says so.</p>
+</div>
+
+<h3 class="sec"><span class="sec-num">01</span> Introduction</h3>
+<p>Model Context Protocol gives an AI agent a uniform way to call tools, read resources and fetch prompts from many servers [1]. A realistic task chains several of them: read an issue from a code host, classify it, look up a matching ticket, merge both into an assessment, and write a response. Each server sees only its own inputs and outputs. When the final answer is wrong, an investigator can replay logs and read traces, but neither proves that the bytes shown to the user descend from the exact objects the earlier servers produced. Logs are assertions by the logger; a trace links calls in time, not data objects by content [13].</p>
+<p>MPP is aimed at that gap. Each server that participates wraps the data object it returns in a small signed <em>provenance envelope</em>. An origin envelope names where the data came from; a derived envelope names the transformation and lists one or more parents. Each parent edge carries the parent's identifier and the digest of its exact content, and the whole envelope is signed. A verifier that holds envelopes — from live <code>_meta</code>, a store, or a log — can rebuild the directed acyclic graph, check every signature and every edge, and report a verdict on six independent axes. The vocabulary is W3C PROV [3]; the primitives are Ed25519 [4], JCS [5], BLAKE3 and SHA-256.</p>
+
+<h4>Why another protocol</h4>
+<p>The project's own adversarial review asked whether existing standards make MPP unnecessary [16]. The answer was consistent across each attempt. PROV is the right vocabulary but not a wire protocol: it has no signatures, no content binding and no canonical signed view, so adopting it still requires building the envelope MPP defines. SCITT [8] is log-centric: receipts prove inclusion in a log, not that object C derived from objects A and B, so it complements MPP at the top trust tier instead of replacing it. OpenTelemetry [13] traces execution, not data, and is carried alongside as an optional <code>trace_id</code>. C2PA [11] models ingredients for media files, not ephemeral JSON on the wire. AIP, A2A and DID documents answer who may act, not where data came from. MPP's contribution is a specific composition in one domain: content-bound, multi-parent, cross-operator derivation edges carried in MCP, explicit partiality, and a policy-separated verdict — with the limits of each stated up front.</p>
+
+<h4>Contributions</h4>
+<ul>
+  <li><strong>An envelope with a precisely defined signed view.</strong> The JWS covers JCS canonicalization of the envelope with <code>sig.jws</code> and <code>anchor</code> removed, so anchoring can be added after signing and cosmetic reserialization does not break integrity (§3.1).</li>
+  <li><strong>Content-addressed, multi-parent lineage semantics.</strong> Parent edges bind the exact content digest of each parent; children may merge any number of parents signed by different operators; missing parents become explicit gap nodes, never silently ignored (§3.2–3.3).</li>
+  <li><strong>A six-axis verdict with no correctness axis.</strong> Integrity, authenticity, trust, freshness, completeness and consistency are reported separately as pass, fail, degraded or not applicable, plus a T0/T1/T2 trust tier (§3.4).</li>
+  <li><strong>Two independent implementations and shared vectors.</strong> Five Rust crates and a TypeScript SDK verify the same six conformance vector files, including a cross-language signature check (§4–5).</li>
+  <li><strong>Measured evidence and a visible ledger.</strong> A workbench measures a worked DAG, five tamper scenarios, latency and envelope size on one machine; the limitations section lists what has not been built or benchmarked (§5–6).</li>
+</ul>
+
+<h3 class="sec"><span class="sec-num">02</span> Threat model</h3>
+<p><strong>Setting.</strong> An agent calls a sequence of MCP servers. Each participating server emits an envelope for the data it returns. A verifier collects some set of envelopes — possibly not all of them — and evaluates whether lineage claims are supported. The verifier trusts the cryptographic primitives, the canonicalization, its own trust policy and its own resolver; it does not trust any server.</p>
+<p><strong>Adversary.</strong> One or more servers, or a network position able to alter what is stored, may try to make a tampered, forged, reparented, trimmed or resource-exhausting history verify as trustworthy. Separately, a server may lie in content it validly signs. Table 1 lists what the design detects and what it cannot.</p>
+
+<div class="table-wrap compact">
+<table>
+<colgroup><col style="width:27%"><col style="width:73%"></colgroup>
+<thead><tr><th>Adversary action</th><th>Outcome under MPP v0.1.0</th></tr></thead>
+<tbody>
+<tr><td><strong>Alter content after signing</strong></td><td><span class="t-ok">Integrity fails.</span> The content digest no longer matches; verified by <code>adv_02</code> and the modified-source scenario.</td></tr>
+<tr><td><strong>Forge or substitute a signature / key</strong></td><td><span class="t-ok">Authenticity fails.</span> Ed25519 over the JCS signed view with the key identified by <code>sig.kid</code>; wrong key or substituted key detected (<code>adv_01</code>, <code>adv_09</code>, <code>adv_10</code>).</td></tr>
+<tr><td><strong>Swap or alter a parent reference</strong></td><td><span class="t-ok">Edge verification fails.</span> Each parent edge must bind the exact content digest of the named parent (<code>adv_03</code>).</td></tr>
+<tr><td><strong>Omit a parent or a non-participating server</strong></td><td><span class="t-warn">Completeness degrades.</span> A referenced-but-absent parent becomes a typed gap node; the graph is valid but explicitly incomplete, never reported as complete (<code>adv_04</code>).</td></tr>
+<tr><td><strong>Re-sign a mid-DAG node</strong></td><td><span class="t-ok">Detected downstream.</span> The changed digest breaks the child edges that named the old digest (tamper-propagation and missing-parent scenarios, §5.3).</td></tr>
+<tr><td><strong>Reorder, duplicate, or introduce cycles</strong></td><td><span class="t-ok">Order-independent; invalid shapes rejected.</span> Reconstruction is stable under reordering; cycles and duplicates are errors (<code>adv_05</code>, <code>adv_06</code>).</td></tr>
+<tr><td><strong>Exhaust resources with huge or deep graphs</strong></td><td><span class="t-ok">Bounded.</span> Envelope, content, node, edge, depth and fan-in limits are checked before allocation; iterative traversal; <code>#![forbid(unsafe_code)]</code> (<code>adv_13</code>–<code>adv_16</code>).</td></tr>
+<tr><td><strong>Claim conflicting parentage for the same content</strong></td><td><span class="t-warn">Consistency fails if both claims are seen.</span> A verifier holding only one side cannot notice; full-set visibility is assumed.</td></tr>
+<tr><td><strong>Lie in content, or lie about what a transformation did</strong></td><td><span class="t-bad">Out of scope by design.</span> There is no correctness or truthfulness axis. A valid signature over a lie is still a valid signature over a lie.</td></tr>
+<tr><td><strong>Never emit an envelope, or hide a step entirely</strong></td><td><span class="t-warn">Limits of detection.</span> Completeness is measured against the observed flow; if nothing references the missing step the verifier cannot know it existed. MPP can lower a verdict; it cannot compel honesty.</td></tr>
+<tr><td><strong>Show different histories to different parties (equivocation, truncation)</strong></td><td><span class="t-bad">Needs transparency-log anchoring.</span> The <code>anchor</code> field is reserved and excluded from the signed view, but no SCITT client exists yet; T2 is only a policy-enrolled tier (§3.4, §6).</td></tr>
+<tr><td><strong>Compromise or rotate an operator key</strong></td><td><span class="t-warn">Policy handles revocation and rotation timestamps.</span> Anything signed before revocation is not retractable in a graph already collected.</td></tr>
+<tr><td><strong>Identity and authorization</strong></td><td><span class="t-bad">Out of scope.</span> MPP consumes identities (raw key, DID, A2A/AIP card); it does not mint or delegate them.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 1</span> Adversary actions against MPP v0.1.0 and what the verifier can actually conclude. The horizontal line that matters is between “the bytes and the attribution are what they claim” and “the claim is true”.</p>
+
+<h4>Trusted inputs and invariants</h4>
+<p>The verifier trusts Ed25519 and the digest functions, the correctness of JCS canonicalization, its own trust policy configuration, and the integrity of the collected envelope set. Three invariants hold throughout the code and the paper:</p>
+<ul>
+  <li><strong>Authenticity is not truthfulness, and truthfulness is not correctness.</strong> The verdict has no field that asserts a transformation was performed correctly or a source was accurate; the absence of such a field is deliberate and enforced by the <code>Verdict</code> type in <code>mpp-core</code>.</li>
+  <li><strong>Partiality is explicit.</strong> A missing parent is a gap node and lowers completeness; it is never dropped, and a graph with gaps is reported as valid-but-incomplete rather than rejected as invalid.</li>
+  <li><strong>Trust is policy, not a signature property.</strong> A perfectly valid self-signed claim sits at tier T0 until a policy says otherwise.</li>
+</ul>

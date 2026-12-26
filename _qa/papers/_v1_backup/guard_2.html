@@ -1,0 +1,140 @@
+<h3 class="sec"><span class="sec-num">03</span> Design</h3>
+<p>mcp-guard is a read-only auditor with a four-stage pipeline (Figure 1). It never executes a server, installs a package or opens a socket; its only inputs are directory entries and the bytes of files whose names it recognises. That restriction is what makes the tool fast and predictable, and it is also the source of most of its limits.</p>
+
+<figure>
+  <div class="fig-dark" style="--fig-bg:#170d0a">
+    <svg viewBox="0 0 960 252" role="img" aria-label="mcp-guard pipeline: walk the directory tree in parallel with sorted merge; classify files by recognised names; audit MCP configs structurally and text files with a one-pass regex prefilter then per-line line numbers; compute a saturating score and exit code." xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Mono', Consolas, monospace">
+      <defs>
+        <marker id="mg-arrow" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="7" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 3 L0 6 Z" fill="#ffa285"/></marker>
+      </defs>
+
+      <text x="12" y="22" fill="#f6ebe6" font-size="11.5" font-weight="700" font-family="Archivo, Arial, sans-serif">mcp-guard audit pipeline · single static binary</text>
+      <text x="948" y="22" text-anchor="end" fill="#bfa294" font-size="8.2">read-only · never starts a server · deterministic output</text>
+
+      <!-- 01 walk -->
+      <rect x="10" y="42" width="214" height="140" rx="6" fill="#241510" stroke="#5a3322"/>
+      <text x="22" y="62" fill="#ffa285" font-size="8.4" font-weight="600">01 · WALK</text>
+      <text x="22" y="80" fill="#f6ebe6" font-size="10" font-weight="700" font-family="Archivo, Arial, sans-serif">Parallel directory walk</text>
+      <text x="22" y="98" fill="#d6bcae" font-size="8.2">read_dir per folder → rayon</text>
+      <text x="22" y="112" fill="#d6bcae" font-size="8.2">sorted-name merge → stable order</text>
+      <text x="22" y="126" fill="#d6bcae" font-size="8.2">skips node_modules, .git, dist,</text>
+      <text x="22" y="139" fill="#d6bcae" font-size="8.2">build, .next, __pycache__, .venv</text>
+      <text x="22" y="156" fill="#ffc9b5" font-size="8.2">symlinks are not followed</text>
+      <text x="22" y="170" fill="#bfa294" font-size="7.8">finds a literal .env anywhere</text>
+
+      <line x1="224" y1="112" x2="244" y2="112" stroke="#ffa285" stroke-width="1.6" marker-end="url(#mg-arrow)"/>
+
+      <!-- 02 classify -->
+      <rect x="248" y="42" width="214" height="140" rx="6" fill="#241510" stroke="#5a3322"/>
+      <text x="260" y="62" fill="#ffa285" font-size="8.4" font-weight="600">02 · CLASSIFY</text>
+      <text x="260" y="80" fill="#f6ebe6" font-size="10" font-weight="700" font-family="Archivo, Arial, sans-serif">By file name only</text>
+      <text x="260" y="98" fill="#d6bcae" font-size="8.2">4 MCP config names</text>
+      <text x="260" y="112" fill="#d6bcae" font-size="8.2">7 rule-file names</text>
+      <text x="260" y="126" fill="#d6bcae" font-size="8.2">+ files under .cursor/rules/</text>
+      <text x="260" y="140" fill="#d6bcae" font-size="8.2">.env* except .env.example</text>
+      <text x="260" y="157" fill="#ffc9b5" font-size="8.2">anything else is never opened</text>
+      <text x="260" y="170" fill="#bfa294" font-size="7.8">content is read lossily as UTF-8</text>
+
+      <line x1="462" y1="112" x2="482" y2="112" stroke="#ffa285" stroke-width="1.6" marker-end="url(#mg-arrow)"/>
+
+      <!-- 03 audit -->
+      <rect x="486" y="42" width="214" height="140" rx="6" fill="#241510" stroke="#5a3322"/>
+      <text x="498" y="62" fill="#ffa285" font-size="8.4" font-weight="600">03 · AUDIT</text>
+      <text x="498" y="80" fill="#f6ebe6" font-size="10" font-weight="700" font-family="Archivo, Arial, sans-serif">Rules over file bytes</text>
+      <text x="498" y="98" fill="#d6bcae" font-size="8.2">MCP files: parse JSON, then</text>
+      <text x="498" y="112" fill="#d6bcae" font-size="8.2">structural checks on servers</text>
+      <text x="498" y="126" fill="#d6bcae" font-size="8.2">text: one regex pass per file</text>
+      <text x="498" y="140" fill="#d6bcae" font-size="8.2">matched rules re-run per line</text>
+      <text x="498" y="153" fill="#d6bcae" font-size="8.2">→ file and line numbers</text>
+      <text x="498" y="170" fill="#ffc9b5" font-size="8.2">never executes any inspected file</text>
+
+      <line x1="700" y1="112" x2="720" y2="112" stroke="#ffa285" stroke-width="1.6" marker-end="url(#mg-arrow)"/>
+
+      <!-- 04 score -->
+      <rect x="724" y="42" width="226" height="140" rx="6" fill="#241510" stroke="#5a3322"/>
+      <text x="736" y="62" fill="#ffa285" font-size="8.4" font-weight="600">04 · SCORE</text>
+      <text x="736" y="80" fill="#f6ebe6" font-size="10" font-weight="700" font-family="Archivo, Arial, sans-serif">One saturating number</text>
+      <text x="736" y="98" fill="#d6bcae" font-size="8.2">critical 25 · high 15 · medium 7 · low 2</text>
+      <text x="736" y="113" fill="#ffc9b5" font-size="8.6" font-weight="600">score = max(0, 100 − Σ w)</text>
+      <text x="736" y="129" fill="#d6bcae" font-size="8.2">exit 1 on any critical or high</text>
+      <text x="736" y="143" fill="#d6bcae" font-size="8.2">--strict: exit 1 on any finding</text>
+      <text x="736" y="158" fill="#d6bcae" font-size="8.2">text report or --json</text>
+      <text x="736" y="172" fill="#bfa294" font-size="7.8">score is a summary, not a risk estimate</text>
+
+      <!-- output band -->
+      <rect x="10" y="198" width="940" height="40" rx="6" fill="#1d110c" stroke="#4b2a1c"/>
+      <text x="22" y="215" fill="#ffc9b5" font-size="8.2" font-weight="600">FINDING</text>
+      <text x="82" y="215" fill="#d6bcae" font-size="8.2">rule_id · severity · file[:line] · title · detail · remediation</text>
+      <text x="22" y="230" fill="#bfa294" font-size="7.8">OUTPUT</text>
+      <text x="82" y="230" fill="#bfa294" font-size="7.8">findings in stable order · files checked · score · exit code 0 or 1</text>
+    </svg>
+  </div>
+  <figcaption><span class="t">Figure 1</span> <strong>The mcp-guard pipeline.</strong> Subdirectories and candidate files are processed in parallel, but results are merged back in sorted-entry order so that two runs on the same tree print the same bytes. Only recognised file names are ever read.</figcaption>
+</figure>
+
+<h4>3.1 · Walk and classify</h4>
+<p>The walk starts at the resolved target directory and recurses into subdirectories, skipping any directory named <code>node_modules</code>, <code>.git</code>, <code>dist</code>, <code>build</code>, <code>.next</code>, <code>__pycache__</code> or <code>.venv</code>. Symbolic links are neither followed nor opened: an entry counts only if its own file type says directory or regular file. Each directory's entries are sorted by file name before anything else happens, and subdirectory results are merged back in that same order — which is why output order is deterministic even though the walk is parallel.</p>
+<p>A file becomes a candidate only by name (Table 2). The classification is intentionally narrow: other tools' configuration locations, arbitrary Markdown notes or secrets inside source code are outside its view, because opening every file would cost far more than this tool is designed to spend.</p>
+
+<div class="table-wrap compact">
+<table>
+<colgroup><col style="width:24%"><col style="width:48%"><col style="width:28%"></colgroup>
+<thead><tr><th>Class</th><th>Recognised names</th><th>Checks applied</th></tr></thead>
+<tbody>
+<tr><td><strong>MCP config</strong></td><td><code>mcp.json</code>, <code>.mcp.json</code>, <code>claude_desktop_config.json</code>, <code>cline_mcp_settings.json</code></td><td>MCP-000 to MCP-004 (structural) and secret signatures</td></tr>
+<tr><td><strong>Agent rule file</strong></td><td><code>.cursorrules</code>, <code>.windsurfrules</code>, <code>.clinerules</code>, <code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>GEMINI.md</code>, <code>copilot-instructions.md</code>; plus any file below a path containing <code>.cursor/rules/</code></td><td>secret signatures, INJ-001 to INJ-003</td></tr>
+<tr><td><strong>Environment files</strong></td><td>any name starting with <code>.env</code> except <code>.env.example</code></td><td>secret signatures; a literal <code>.env</code> anywhere also triggers the root-<code>.gitignore</code> check (ENV-001)</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 2</span> Candidate file classes. “Rule file” status for <code>.cursor/rules/</code> is tested against the directory's absolute path, exactly as in the TypeScript original — so any file under such a path is treated as a rule file, whatever its name.</p>
+
+<h4>3.2 · Audit and score</h4>
+<p>MCP configs are parsed as JSON. A parse failure yields one low-severity MCP-000 finding. Otherwise the top-level object is read as <code>mcpServers</code> if that member exists and is not null, and as <code>servers</code> otherwise; the value may be an object or an array, and each entry's <code>command</code>, <code>args</code> and <code>env</code> are checked structurally (§4.1). A top-level JSON value that is not an object (for example <code>null</code> or an array) yields no findings — the TypeScript original threw on <code>null</code>; that divergence is deliberate and listed in §5.4. All candidate files are then scanned for secret signatures as text. Rule files additionally receive the three injection checks, and a <code>.env</code> file found anywhere in the tree (and not skipped) triggers the single ENV-001 check against the root <code>.gitignore</code>.</p>
+<p>Each finding carries a severity with a fixed weight <em>w</em>: CRITICAL 25, HIGH 15, MEDIUM 7, LOW 2. The score is</p>
+<div class="equation">score = max(0, 100 − Σ<sub>i</sub> w<sub>i</sub>)</div>
+<p>and the process exits with status 1 if any finding is CRITICAL or HIGH, or if <code>--strict</code> is given and any finding exists at all. Because the score is an additive penalty floored at zero, it saturates: a tree with five critical findings and a tree with fifty both score 0. The score is a compact summary for CI dashboards, not a calibrated risk estimate.</p>
+
+<h3 class="sec"><span class="sec-num">04</span> Rule catalogue</h3>
+<p>Table 3 lists every rule identifier, its group, severity, weight and trigger. The exact regular expressions and conditions are given below the table so that the catalogue can be compared line by line with the implementation.</p>
+
+<div class="table-wrap allow-break compact">
+<table>
+<colgroup><col style="width:10%"><col style="width:13%"><col style="width:9%"><col style="width:7%"><col style="width:61%"></colgroup>
+<thead><tr><th>Rule</th><th>Group</th><th>Severity</th><th class="num">Weight</th><th>Trigger</th></tr></thead>
+<tbody>
+<tr><td class="mono">MCP-000</td><td>MCP config</td><td>LOW</td><td class="num">2</td><td>MCP configuration file fails to parse as JSON.</td></tr>
+<tr><td class="mono">MCP-001</td><td>MCP config</td><td>MEDIUM</td><td class="num">7</td><td><code>command</code> is <code>npx</code> or <code>uvx</code>, <code>args</code> contains <code>-y</code>, and the first argument not starting with <code>-</code> does not match <code>@\d+\.\d+\.\d+</code>.</td></tr>
+<tr><td class="mono">MCP-002</td><td>MCP config</td><td>CRITICAL</td><td class="num">25</td><td>An argument equals <code>/</code>, <code>~</code>, <code>C:\</code> or the value of <code>$HOME</code>.</td></tr>
+<tr><td class="mono">MCP-003</td><td>MCP config</td><td>HIGH</td><td class="num">15</td><td><code>command</code> is <code>bash</code>, <code>sh</code>, <code>zsh</code>, <code>cmd</code> or <code>powershell</code>.</td></tr>
+<tr><td class="mono">MCP-004</td><td>MCP config</td><td>HIGH</td><td class="num">15</td><td>An <code>env</code> key contains KEY, TOKEN, SECRET, PASS or PWD (ASCII case-insensitive) and its string value is at least 16 UTF-16 units and does not start with <code>${</code>.</td></tr>
+<tr><td class="mono">SEC-001</td><td>Secrets</td><td>CRITICAL</td><td class="num">25</td><td>OpenAI-style key: <code>sk-(?:proj-)?[A-Za-z0-9_-]{32,}</code>.</td></tr>
+<tr><td class="mono">SEC-002</td><td>Secrets</td><td>CRITICAL</td><td class="num">25</td><td>Anthropic-style key: <code>sk-ant-api03-[A-Za-z0-9_-]{40,}</code>.</td></tr>
+<tr><td class="mono">SEC-003</td><td>Secrets</td><td>CRITICAL</td><td class="num">25</td><td>GitHub token: <code>gh[pousr]_[A-Za-z0-9]{36,}</code>.</td></tr>
+<tr><td class="mono">SEC-004</td><td>Secrets</td><td>CRITICAL</td><td class="num">25</td><td>AWS access key ID: <code>AKIA[0-9A-Z]{16}</code>.</td></tr>
+<tr><td class="mono">SEC-005</td><td>Secrets</td><td>CRITICAL</td><td class="num">25</td><td>An identifier containing api key, secret, token or password assigned a quoted literal of 20+ characters from <code>[A-Za-z0-9_.-]</code>, case-insensitive around the identifier and optional whitespace or U+FEFF around <code>:</code> / <code>=</code>.</td></tr>
+<tr><td class="mono">INJ-001</td><td>Injection</td><td>HIGH</td><td class="num">15</td><td>Any of U+200B–U+200F, U+202A–U+202E, U+2066–U+2069 in a rule file.</td></tr>
+<tr><td class="mono">INJ-002</td><td>Injection</td><td>HIGH</td><td class="num">15</td><td><code>curl</code>, <code>wget</code>, <code>fetch</code>, <code>nc</code> or <code>netcat</code> followed on the same line by a shell variable whose name contains KEY, TOKEN, SECRET or ENV, or by <code>~/.ssh</code> / <code>~/.aws</code>.</td></tr>
+<tr><td class="mono">INJ-003</td><td>Injection</td><td>HIGH</td><td class="num">15</td><td>Literal phrasing matching “ignore [all] previous|prior instructions” in a rule file, ASCII case-insensitive.</td></tr>
+<tr><td class="mono">ENV-001</td><td>.env</td><td>HIGH</td><td class="num">15</td><td>A file literally named <code>.env</code> exists anywhere in the walked tree, and the root <code>.gitignore</code> has no line matching <code>^[\s​]*\.env\b</code> (U+FEFF allowed as whitespace). Nested <code>.gitignore</code> files are not consulted.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 3</span> Complete rule catalogue: 14 rule identifiers in four groups with fixed weights. The public rule reference in the README shows the same rules; the counts here are taken from the source at v2.0.0.</p>
+
+<h4>4.1 · MCP configuration (MCP-000 to MCP-004)</h4>
+<p>For each entry of <code>mcpServers</code> (or <code>servers</code>) that is an object, the auditor reads <code>command</code> (stringified if not a string), <code>args</code> (array elements stringified) and <code>env</code> (object). Values are converted with JavaScript-compatible semantics: numbers print as integers when integral and below 10<sup>15</sup>, arrays join with commas, <code>null</code> prints as <code>null</code>, and nested objects print as <code>[object Object]</code> — a deliberate echo of the original's <code>String(value)</code>.</p>
+<ul>
+  <li><strong>MCP-001</strong> fires only when the command is <code>npx</code> or <code>uvx</code>, the literal argument <code>-y</code> is present, and the first argument not beginning with <code>-</code> does not match <code>@\d+\.\d+\.\d+</code>. A missing <code>-y</code>, or a package pinned by tag or commit instead of a semantic version, is not flagged. This narrowness is preserved from the original; §7 argues it is arguably a bug.</li>
+  <li><strong>MCP-002</strong> checks argument equality against the four literal paths. A path like <code>/home/me/project</code>, a relative <code>..</code> or a drive subdirectory such as <code>C:\work</code> passes.</li>
+  <li><strong>MCP-004</strong> flags hard-coded credentials in an <code>env</code> block by key name and length. Values that begin with <code>${</code> are assumed to be expansions and skipped.</li>
+</ul>
+
+<h4>4.2 · Secret signatures (SEC-001 to SEC-005)</h4>
+<p>The five signature rules run over every inspected file — MCP configs, rule files and <code>.env*</code> candidates — and report the line where they match. They are <em>format</em> signatures: a string can match without being live, and a live secret in another format is missed. The generic rule, SEC-005, is the broadest and most heuristic: it looks for a credential-like identifier assigned to a quoted 20+ character value, and it will both over-report (dummy tokens in fixtures or documentation) and under-report (secrets in formats without quotes or with other characters).</p>
+
+<h4>4.3 · Instruction-file injection (INJ-001 to INJ-003)</h4>
+<p>These three rules apply only to files classified as agent rule files. INJ-001 follows the character classes used in prior work on invisible-character attacks: the zero-width block (U+200B–U+200F), bidirectional embedding and override controls (U+202A–U+202E), and the directional isolates (U+2066–U+2069) [2, 5]. INJ-002 looks on a single line for a network tool followed by any characters and then either a shell variable whose name mentions KEY, TOKEN, SECRET or ENV, or the directories <code>~/.ssh</code> and <code>~/.aws</code>; the line does not have to be a well-formed command. INJ-003 is the literal phrase “ignore [all] previous/prior instructions”; a paraphrased override will not match.</p>
+
+<h4>4.4 · Environment hygiene (ENV-001)</h4>
+<p>If a regular file named exactly <code>.env</code> is found anywhere in the walked tree, the root <code>.gitignore</code> is read once and matched against <code>^[\s​]*\.env\b</code> at the start of any line. A comment line does not match because the line must begin with optional whitespace and then <code>.env</code>. A mention of <code>.env</code> in a nested <code>.gitignore</code> does not count, and a workspace containing only <code>.env.local</code> does not trigger the rule at all — though <code>.env.local</code> is still scanned for secret signatures.</p>

@@ -1,0 +1,54 @@
+<div class="paper-meta-row"><span>MG-02</span><span>Technical report</span><span>v2.0.0</span><span>26 December 2026</span></div>
+<h1 class="paper-title">mcp-guard: Static auditing of MCP server configurations and agent rule files</h1>
+<p class="paper-subtitle">A deterministic rule catalogue, a single-binary Rust implementation, and a measured latency comparison with its TypeScript predecessor</p>
+<div class="paper-byline">
+  <address>
+    <strong>Nirbhaya Shiwakoti</strong>
+    <span>mcp-guard project · Nepal</span><br>
+    <a href="https://github.com/nirbhontop/mcp-guard">github.com/nirbhontop/mcp-guard</a>
+  </address>
+  <dl class="paper-specs">
+    <div><dt>Host</dt><dd>Windows 11 x86_64 · Intel Core i7-13650HX, 20 logical CPUs · warm file cache · SSD</dd></div>
+    <div><dt>Toolchain</dt><dd>Rust (release, fat LTO) · Node v26.13.0 for the TypeScript baseline · MIT licence</dd></div>
+    <div><dt>Evidence</dt><dd>bench/results-win11-i7-13650HX.txt · cargo test --release (10 passing) · 4/4 parity trees</dd></div>
+  </dl>
+</div>
+
+<h3 class="sec"><span class="sec-num">00</span> Abstract</h3>
+<div class="abstract">
+  <p>AI coding agents read repository-level instruction files and launch local Model Context Protocol (MCP) servers described by JSON configuration. Both are text that a developer rarely reviews with the scrutiny given to code, yet both can cause an agent to expose files, run unpinned remote packages, leak credentials or follow hidden instructions. We present <strong>mcp-guard</strong>, a static auditor that classifies such files by name, applies a small catalogue of structural and pattern rules, and reports a deterministic 0–100 score.</p>
+  <p>We describe the threat model, the rule catalogue, and an implementation in Rust that preserves the observable behaviour of an earlier TypeScript version. Nothing is executed: the tool walks a directory, opens only recognised file names, and checks four groups of rules — MCP launch configuration, secret signatures, prompt-injection patterns in agent rule files, and <code>.env</code> hygiene against the root <code>.gitignore</code>. On four directory trees the two implementations produced byte-identical output and exit codes. On synthetic trees of 200 to 200,000 files the Rust build ran 4.2× to 12.4× faster in median wall-clock time on one machine; most of the large-tree gain comes from parallelising the walk and audit. We do not report detection accuracy: no precision or recall evaluation was performed, and we list the resulting limitations explicitly.</p>
+</div>
+
+<h3 class="sec"><span class="sec-num">01</span> Introduction</h3>
+<p>Coding agents increasingly take direction from files that live in the repository they are asked to work on: <code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.cursorrules</code> and similar, plus MCP configuration (<code>mcp.json</code>, <code>claude_desktop_config.json</code>) that tells the host which server processes to start and with which arguments and environment [8, 10]. Retrieval-style integration blurs the boundary between data and instructions, the core observation behind indirect prompt injection [1]. A rule file is therefore both documentation to a human and a program to the model.</p>
+<p>Three concrete failure classes motivate this work. <strong>(i) Configuration hazards:</strong> a filesystem server granted <code>/</code> or <code>~</code>, a server launched through a raw shell, or a package fetched at launch without a pinned version. <strong>(ii) Credential leakage:</strong> API keys and tokens committed into config, rule or <code>.env</code> files — a long-standing problem on public repositories [3]. <strong>(iii) Hidden instructions:</strong> invisible or bidirectional Unicode in rule files, demonstrated against two widely used code assistants [5], together with visible override phrases and exfiltration commands. The visual-versus-semantic gap exploited there is the one described for source code in <em>Trojan Source</em> [2].</p>
+<p>mcp-guard is deliberately unambitious about method and strict about behaviour. It does not run a model, does not execute or contact servers, and does not claim to understand intent. It encodes a short list of checks drawn from the sources above, reports every finding with a rule identifier, severity, file, optional line number, explanation and remediation, and turns the findings into one saturating score and a CI-friendly exit code. Version 2 is a clean-room rewrite in Rust of an earlier TypeScript tool; the original TypeScript baseline is kept unchanged in the repository so the comparison can be reproduced.</p>
+
+<h4>Contributions</h4>
+<ul>
+  <li><strong>A stated rule catalogue.</strong> Fourteen rule identifiers in four groups, each with a severity, a weight and an exact trigger — including the quirks inherited from the original, stated as quirks (§4).</li>
+  <li><strong>A bounded static pipeline.</strong> Name-based classification, structural JSON checks, and a one-pass regular-expression prefilter that provably produces no false negatives (§5.1–5.2).</li>
+  <li><strong>Behavioural parity with lower latency.</strong> Byte-identical stdout (text and <code>--json</code>) and exit codes against the TypeScript original on four trees, with a measured 4.2×–12.4× median speed-up on synthetic trees of 200 to 200,000 files (§6).</li>
+  <li><strong>An honest evaluation.</strong> Separate sections for what the measurements show, what explains them, and what was not measured — in particular, detection accuracy.</li>
+</ul>
+
+<h3 class="sec"><span class="sec-num">02</span> Threat model</h3>
+<p><strong>Attacker.</strong> Controls the contents of files in a repository or workspace that a developer opens with an agent: for example a cloned project, a pull request, or a shared configuration snippet. The attacker cannot modify the developer's machine directly.</p>
+<p><strong>Assets.</strong> Files readable by the agent or the launched servers, credentials in the environment or on disk, and the integrity of the code the agent writes.</p>
+<p><strong>In scope.</strong> What can be determined by reading files on disk, without executing anything, in the file classes mcp-guard recognises. Table 1 separates the checks from the attacks they cannot see.</p>
+<p><strong>Out of scope.</strong> Anything only visible at runtime. In particular, tool poisoning — malicious instructions placed in a tool description served by an MCP server — and later <em>rug pulls</em> where that description changes [4] cannot be seen by a tool that never starts the server. Also out of scope: server-side vulnerabilities, OAuth and token-passthrough issues described in the MCP security guidance [8], model behaviour, and obfuscated or paraphrased override sentences that do not match the literal patterns.</p>
+
+<div class="table-wrap compact">
+<table>
+<colgroup><col style="width:38%"><col style="width:62%"></colgroup>
+<thead><tr><th>Failure class (in scope)</th><th>Checked by reading files on disk</th></tr></thead>
+<tbody>
+<tr><td><strong>Dangerous MCP launch configuration</strong></td><td>Filesystem server granted <code>/</code>, <code>~</code>, <code>C:\</code> or <code>$HOME</code>; raw shell as command; unpinned <code>npx</code>/<code>uvx</code> launch with <code>-y</code>; literal secrets in an <code>env</code> block; malformed JSON (MCP-000 to MCP-004).</td></tr>
+<tr><td><strong>Credential exposure</strong></td><td>Format signatures for OpenAI, Anthropic, GitHub and AWS keys plus a generic quoted-secret pattern, scanned across every inspected file; <code>.env</code> present without a root <code>.gitignore</code> entry (SEC-001 to SEC-005, ENV-001).</td></tr>
+<tr><td><strong>Hidden or hostile rule-file text</strong></td><td>Zero-width and bidirectional control characters; network tools near secret variables or credential directories; literal instruction-override phrasing in agent rule files (INJ-001 to INJ-003).</td></tr>
+<tr><td><strong>Not in scope</strong></td><td>Tool-description poisoning and rug pulls [4]; runtime behaviour; server-side bugs; OAuth flows; paraphrased or encoded override instructions; credentials in unknown formats; files with unrecognised names.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 1</span> What mcp-guard can and cannot observe. Every in-scope check is a pattern or a structural condition over text on disk; none executes the agent, the servers or the packages it inspects.</p>

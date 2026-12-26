@@ -1,0 +1,93 @@
+<h3 class="sec"><span class="sec-num">06</span> Limitations</h3>
+<p>A provenance protocol is only as useful as its honesty about what it cannot see. The repository keeps an append-only limitations log; the items below are the ones that most affect how this paper should be read.</p>
+<ul>
+  <li><strong>Not yet wired into MCP.</strong> No client or server adapter emits or consumes envelopes in a live MCP session, and there is no working two-server plus third-party-verifier demonstration. What exists is the protocol core, the DAG and verdict engine, and the conformance vectors; integration middleware is future work.</li>
+  <li><strong>No transparency-log anchoring.</strong> The <code>anchor</code> field is carried opaquely and excluded from the signed view, but no SCITT client or log interface exists. T2 therefore cannot yet be earned by an actual receipt and is only assignable to a key enrolled at that tier in policy. Equivocation and truncation across verifiers remain open until anchoring is implemented.</li>
+  <li><strong>No key discovery.</strong> Verification currently takes an explicit verifying key through the trust policy. The <code>.well-known/mcp.json</code> discovery path is designed but not implemented.</li>
+  <li><strong>Field-level lineage is modelled, not exercised.</strong> <code>field</code> and <code>parent_field</code> JSON Pointers exist in the schema, but record-level edges are what the v0.1 verifier checks.</li>
+  <li><strong>Trust evaluation is Rust-only.</strong> The TypeScript SDK implements envelopes, JCS, digest, signing and verification; DAG reconstruction, trust policy and the six-axis verdict are implemented in Rust only. Cross-language conformance therefore covers the envelope layer, not graph verification.</li>
+  <li><strong>Graph-level measurements are missing.</strong> The benchmark times single-envelope operations and checks a five-object DAG; standalone <code>mpp-lineage</code> and <code>mpp-verify</code> are not in that results file, and no large-graph benchmark (thousands of nodes, wide fan-in, deep chains) has been run. No controlled microbenchmark exists, and all latency numbers come from one machine in release mode, including serialization.</li>
+  <li><strong>Testing is example-based.</strong> There is no property-based or fuzz harness. The adversarial suite is sixteen hand-written cases, and adversarial JCS float and Unicode canonicalization vectors are a known test gap: the signed view contains no non-integer numbers, but arbitrary structured content passed to the content digest can contain floats and inherits the canonicalizer's number handling. Only integer and string content is covered so far.</li>
+  <li><strong>Algorithm agility is reserved only.</strong> Ed25519 (EdDSA) is the only implemented signature suite. ML-DSA-65 and SLH-DSA identifiers parse but are rejected at sign and verify until implemented.</li>
+  <li><strong>Identifiers are content-addressed.</strong> In v0.1 <code>pid</code> is <code>mpp:obj:&lt;digest&gt;</code>, so two distinct claims about the same content share an identifier; conflicting parentage is surfaced by the consistency axis only when both envelopes are seen. Per-claim identity is deferred.</li>
+  <li><strong>The honesty boundary.</strong> MPP cannot establish that a transformation was performed correctly, that a source told the truth, that a lying omitter ever produced an envelope, or that two verifiers hold the same set of envelopes. Freshness rests on a self-asserted timestamp and version string until anchoring exists. A key compromised before revocation leaves every previously signed claim valid; revocation and rotation only bound future use. Missing lineage is reported, never prevented.</li>
+</ul>
+
+<h3 class="sec"><span class="sec-num">07</span> Related work</h3>
+<p><strong>Data provenance.</strong> W3C PROV and PROV-O define the canonical vocabulary of entities, activities and agents, with multi-parent derivation natively modelled [3]. MPP adopts that vocabulary — origin objects, transformation activities, <code>wasDerivedFrom</code> parent edges — and adds the wire format PROV deliberately leaves open: content digests, a canonical signed view and a verification verdict. Scientific-workflow and observability lineage systems track data through pipelines they control; MPP targets independent servers whose outputs arrive as ephemeral JSON inside MCP responses.</p>
+<p><strong>Signed statements and canonicalization.</strong> Digital signatures over structured statements are settled practice: Ed25519 [4] for signatures, RFC 8785 JCS [5] for deterministic JSON, RFC 7515 JWS [6] for the signature envelope and RFC 7638 [7] for key thumbprints. MPP reuses each exactly as standardised and contributes only the envelope layout and the rule that <code>sig.jws</code> and <code>anchor</code> sit outside the signed view. BLAKE3 [10] is the default content digest for speed and tree-hashing headroom, with SHA-256 available where ecosystems require it.</p>
+<p><strong>Transparency and supply-chain provenance.</strong> Certificate Transparency [9] and the IETF SCITT architecture [8] use append-only Merkle logs to provide inclusion and consistency proofs, defeating equivocation and tail truncation that a plain graph cannot. MPP keeps this as an optional top tier rather than a requirement, so T0 and T1 work offline without any log operator. C2PA [11] models multi-parent ingredients and hard bindings for media files; in-toto and SLSA [12] bind subjects by digest for build attestations. MPP borrows the “subject by digest” shape for data objects produced at runtime by independent operators.</p>
+<p><strong>Agent security and observability.</strong> Indirect prompt injection [14] explains why data read by an agent can steer its tool calls; information-flow defences such as CaMeL [15] and FIDES [16] aim to prevent improper flows inside an agent runtime. MPP is complementary: it does not decide whether a flow is allowed, it records who claimed what about the data that flowed. OpenTelemetry's GenAI semantic conventions [13] trace calls and carry context through <code>_meta</code>; MPP carries an optional <code>trace_id</code> so trace graphs and provenance graphs can be joined, but spans link execution, not data by content digest. Agent identity and delegation efforts answer who is authorised to act; MPP consumes such identities and does not mint them. The MCP specification [1] and its security guidance [2] define transport and authorization, leaving data lineage to applications — the gap this protocol fills.</p>
+
+<h3 class="sec"><span class="sec-num">08</span> Conclusion</h3>
+<p>The MCP Provenance Protocol is a deliberately small composition: existing primitives, a precise envelope, content-addressed multi-parent edges, explicit gaps and a six-axis verdict that refuses to answer a question it cannot. Version 0.1.0 demonstrates the pieces working together — five crates and an independent TypeScript SDK agreeing on six conformance vectors, 80 passing tests, a five-object multi-operator DAG verified and five tamper scenarios detected, with envelope operations measured in tens of microseconds on one machine. Its most important property is what it declines to claim. A valid signature is evidence of who asserted something, not that the assertion is true; a clean verdict is evidence that the recorded lineage is intact, not that the answer is correct; missing steps lower completeness rather than disappearing. The next steps that would most change the picture — live MCP middleware, a two-server verifier demonstration, SCITT anchoring, large-graph benchmarks and fuzzing — are named in §6 because none of them is done yet.</p>
+
+<h3 class="sec"><span class="sec-num">R</span> References</h3>
+<ol class="refs">
+  <li>Model Context Protocol. “Specification.” Version 2025-11-25. <a href="https://modelcontextprotocol.io/specification">modelcontextprotocol.io/specification</a></li>
+  <li>OWASP Cheat Sheet Series. “MCP Security Cheat Sheet.” <a href="https://cheatsheetseries.owasp.org">cheatsheetseries.owasp.org</a>; and Model Context Protocol, “Security Best Practices.” <a href="https://modelcontextprotocol.io">modelcontextprotocol.io</a></li>
+  <li>W3C. “PROV-O: The PROV Ontology.” W3C Recommendation, 30 April 2013. <a href="https://www.w3.org/TR/prov-o/">w3.org/TR/prov-o</a></li>
+  <li>S. Josefsson, I. Liusvaara. “Edwards-Curve Digital Signature Algorithm (EdDSA).” RFC 8032, IETF, January 2017. <a href="https://www.rfc-editor.org/rfc/rfc8032">rfc-editor.org/rfc/rfc8032</a></li>
+  <li>A. Rundgren, B. Jordan, S. Erdtman. “JSON Canonicalization Scheme (JCS).” RFC 8785, IETF, June 2020. <a href="https://www.rfc-editor.org/rfc/rfc8785">rfc-editor.org/rfc/rfc8785</a></li>
+  <li>M. Jones, J. Bradley, N. Sakimura. “JSON Web Signature (JWS).” RFC 7515, IETF, May 2015. <a href="https://www.rfc-editor.org/rfc/rfc7515">rfc-editor.org/rfc/rfc7515</a></li>
+  <li>M. Jones, N. Sakimura. “JSON Web Key (JWK) Thumbprint.” RFC 7638, IETF, September 2015. <a href="https://www.rfc-editor.org/rfc/rfc7638">rfc-editor.org/rfc/rfc7638</a></li>
+  <li>IETF. “Supply Chain Integrity, Transparency, and Trust (SCITT) Architecture.” RFC 9943. <a href="https://datatracker.ietf.org/doc/rfc9943/">datatracker.ietf.org/doc/rfc9943</a></li>
+  <li>B. Laurie, A. Langley, E. Kasper. “Certificate Transparency.” RFC 6962, IETF, June 2013. <a href="https://www.rfc-editor.org/rfc/rfc6962">rfc-editor.org/rfc/rfc6962</a></li>
+  <li>J. O'Connor, J.-P. Aumasson, S. Neves, Z. Wilcox-O'Hearn. “BLAKE3: one function, fast everywhere.” Specification, 2020. <a href="https://github.com/BLAKE3-team/BLAKE3-specs">github.com/BLAKE3-team/BLAKE3-specs</a></li>
+  <li>Coalition for Content Provenance and Authenticity (C2PA). “C2PA Technical Specification.” <a href="https://c2pa.org/specifications/">c2pa.org/specifications</a></li>
+  <li>in-toto project. “in-toto: A framework to protect the integrity of software supply chains.” <a href="https://in-toto.io">in-toto.io</a>; OpenSSF. “SLSA: Supply-chain Levels for Software Artifacts.” <a href="https://slsa.dev">slsa.dev</a></li>
+  <li>OpenTelemetry. “Semantic Conventions for Generative AI and Model Context Protocol.” (Development.) <a href="https://opentelemetry.io/docs/specs/semconv/">opentelemetry.io/docs/specs/semconv</a></li>
+  <li>K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, M. Fritz. “Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection.” arXiv:2302.12173, 2023. <a href="https://arxiv.org/abs/2302.12173">arxiv.org/abs/2302.12173</a></li>
+  <li>E. Debenedetti et al. “Defeating Prompt Injections by Design.” arXiv:2503.18813, 2025. <a href="https://arxiv.org/abs/2503.18813">arxiv.org/abs/2503.18813</a></li>
+  <li>M. Costa et al. “Securing AI Agents with Information-Flow Control.” arXiv:2505.23643, 2025. <a href="https://arxiv.org/abs/2505.23643">arxiv.org/abs/2505.23643</a></li>
+  <li>MCP Provenance Protocol project. <code>README.md</code>, <code>docs/PROTOCOL_SEMANTICS.md</code>, <code>docs/THREAT_MODEL.md</code>, <code>docs/LIMITATIONS.md</code>, <code>research/WHY_MPP.md</code>, <code>research/RELATED_WORK.md</code>, <code>benchmarks/results/phase3.json</code>, v0.1.0. <a href="https://github.com/nirbhontop/mcp-provenance-protocol">github.com/nirbhontop/mcp-provenance-protocol</a></li>
+</ol>
+<p class="footnote">References were compiled from the project's own prior-art notes and standard specifications. RFC 9943 is cited as the SCITT architecture per the project research notes.</p>
+
+<h3 class="sec"><span class="sec-num">A</span> Appendix: reproducibility</h3>
+<h4>Commands used for the measurements in this report</h4>
+<pre><code><span class="c"># all 68 Rust tests across the five protocol crates</span>
+cargo test
+
+<span class="c"># the 12 TypeScript conformance tests</span>
+cd ts-sdk &amp;&amp; npm install &amp;&amp; npm test
+
+<span class="c"># regenerate the six shared conformance vector files</span>
+cargo run -p mpp-conformance
+
+<span class="c"># worked DAG, five adversarial scenarios, latency and size; writes benchmarks/results/phase3.json</span>
+cargo run -p mpp-bench --release</code></pre>
+
+<h4>Envelope skeleton (protocol 0.1)</h4>
+<pre><code>{
+  "mpp": "0.1", "pid": "mpp:obj:&lt;blake3 digest&gt;",
+  "object": { "content": { "digest": "blake3:&lt;hex&gt;", "hash_alg": "blake3", "canon": "jcs" },
+              "media_type": "application/json", "size": 136 },
+  "transform": {
+    "descriptor": "assess-merge", "actor": "mpp:agent:&lt;keyid&gt;", "performed_at": "2026-12-13T10:00:05Z",
+    "parents": [
+      { "pid": "mpp:obj:&lt;B&gt;", "content_digest": "blake3:&lt;B&gt;", "relation": "wasDerivedFrom" },
+      { "pid": "mpp:obj:&lt;C&gt;", "content_digest": "blake3:&lt;C&gt;", "relation": "wasDerivedFrom" }
+    ]
+  },
+  "sig": { "alg": "EdDSA", "kid": "&lt;rfc7638-thumbprint&gt;", "jws": "&lt;signature over JCS(signed view)&gt;" }
+}</code></pre>
+<p class="small">The signed view is this object with <code>sig.jws</code> and <code>anchor</code> removed, canonicalized with JCS. The skeleton is illustrative; exact field names and encodings are specified in <code>docs/PROTOCOL_SEMANTICS.md</code> and pinned by the conformance vectors.</p>
+
+<h4>Recorded benchmark environment</h4>
+<div class="table-wrap compact">
+<table>
+<colgroup><col style="width:30%"><col style="width:70%"></colgroup>
+<thead><tr><th>Field</th><th>Value (from phase3.json)</th></tr></thead>
+<tbody>
+<tr><td>Schema</td><td class="mono">mpp-bench/phase3</td></tr>
+<tr><td>Commit</td><td class="mono">dbf2fed</td></tr>
+<tr><td>Platform</td><td class="mono">windows · x86_64 · 20 logical CPUs</td></tr>
+<tr><td>Profile</td><td class="mono">release</td></tr>
+<tr><td>Generated</td><td class="mono">2026-12-13T15:17:29Z (unix 1797177449)</td></tr>
+<tr><td>DAG check</td><td class="mono">5 objects · 5 edges · 1 multi-parent · 5/5 integrity · 5/5 authenticity · 5/5 edges bound · verified_clean</td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="sig">Paper MP-01 in the Illuscence Labs paper series · source, vectors and evidence: <a href="https://github.com/nirbhontop/mcp-provenance-protocol">github.com/nirbhontop/mcp-provenance-protocol</a> · compiled 26 December 2026. The benchmark figures come from one machine and the Phase 3 core; the limitations in §6 apply to every number in §5. MPP asserts who said what about which bytes, never that the claim is true.</p>

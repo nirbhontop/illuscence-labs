@@ -1,0 +1,160 @@
+<h3 class="sec"><span class="sec-num">04</span> Implementation and hardening</h3>
+<p>mcp-canary is written in Rust (edition 2021, minimum toolchain 1.89, MIT licence). The release profile enables LTO with a single codegen unit and strips symbols. Its direct dependencies are small and every one is local: <code>clap</code> for the command line, <code>serde</code> and <code>serde_json</code> for records and JSON-RPC, <code>sha2</code> for hashing, <code>ed25519-dalek</code> for optional checkpoints, <code>rand</code> for canary values, <code>unicode-normalization</code> for the normalisation stage, <code>thiserror</code> and <code>anyhow</code> for errors. There is no networking, HTTP client or async runtime crate in the dependency set. Source is organised by concern: generation and manifest handling (<code>canary.rs</code>, <code>manifest.rs</code>), the decoy and server (<code>decoy.rs</code>, <code>server.rs</code>), JSON-RPC classification (<code>jsonrpc.rs</code>), detection (<code>detect/</code>: matcher, transforms, canonical, fragments, stream, session), scanning and policy (<code>scan.rs</code>, <code>policy.rs</code>), the proxy and lifecycle (<code>monitor.rs</code>), and evidence (<code>events/</code>, <code>checkpoint.rs</code>).</p>
+
+<h4>4.1 · CI and supply chain</h4>
+<p>CI runs on Ubuntu and Windows: <code>cargo fmt --check</code>, <code>cargo clippy --all-targets --all-features -- -D warnings</code>, the full test suite in debug and release, an MSRV check on Rust 1.89, <code>cargo audit</code>, a Docker build with a smoke test, and a reproducibility check in which two clean release builds on the same runner must produce identical binaries. The audit step already changed the code: <code>cargo audit</code> reported <code>chrono</code> as unmaintained (RUSTSEC-2026-0543, no fixed release); rather than ignore the advisory, the project replaced it with a small <code>src/time.rs</code> for the timestamps it actually needed.</p>
+
+<h4>4.2 · What the internal audit changed</h4>
+<p>Version 0.2.0 (commit 71dcd4a) received a line-by-line internal review before 0.3.0, carried out by the project and <em>not</em> by an independent auditor. It produced 18 findings, all fixed, each with a named regression test; the full table is <code>docs/AUDIT.md</code>. Table 4 lists the findings that most affect what the tool can claim.</p>
+
+<div class="table-wrap allow-break">
+<table>
+<colgroup><col style="width:5%"><col style="width:14%"><col style="width:42%"><col style="width:39%"></colgroup>
+<thead><tr><th>#</th><th>Area</th><th>Finding in 0.2.0</th><th>Fix and regression test</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Correlation</td><td><code>RequestTracker</code> kept one queue entry per request even after it was answered; reused IDs confused eviction.</td><td>Generation-tagged entries, compaction, explicit reuse and cancellation handling, reuse logged as an observation error.</td></tr>
+<tr><td class="num">2</td><td>Log hygiene</td><td>Traffic-derived fields (<code>method</code>, <code>tool</code>, <code>evidence_path</code>, …) were copied unmasked; a canary used as a JSON key reached the log in clear.</td><td>All traffic-derived fields masked and bounded; JSON Pointer segments masked at the detector.</td></tr>
+<tr><td class="num">4</td><td>Terminal</td><td><code>report</code> and monitor alerts printed traffic text raw — ANSI/OSC escape injection into the operator's terminal.</td><td><code>display_safe</code> escapes control and bidirectional characters.</td></tr>
+<tr><td class="num">8</td><td>Detection</td><td><code>fragment-join</code> concatenated every string in a message: false positives from unrelated fields, order-dependent misses.</td><td>Joins limited to siblings and schema-path groups; order-independent reassembly of verified pieces.</td></tr>
+<tr><td class="num">11</td><td>Monitor</td><td>After the first recording failure the analyzer stopped inspecting — silent loss of alerting, e.g. on a full disk.</td><td>Inspection and alerts continue; failures are counted and reported, and <code>--on-error closed</code> blocks.</td></tr>
+<tr><td class="num">13</td><td>Integrity</td><td>Verification hashed the <em>parsed</em> record, so re-encoded lines and duplicate JSON keys still verified.</td><td>On-disk bytes must equal the canonical encoding; re-encoding and duplicate keys fail.</td></tr>
+<tr><td class="num">15</td><td>Integrity</td><td>Appends read only the last line, so a log corrupted in the middle was silently extended.</td><td>Startup verification; broken files quarantined, never deleted; a new chain names the broken file and its SHA-256.</td></tr>
+<tr><td class="num">18</td><td>Integrity</td><td>No way to detect truncation or a full rewrite beyond passing <code>--expect-head</code>.</td><td>Checkpoints, optional Ed25519 signatures, anchors; <code>verify-events</code> checks them offline.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 4</span> Selected findings from the internal audit of mcp-canary 0.2.0 (8 of 18; full table in <code>docs/AUDIT.md</code>). Each fix ships with a regression test. The audit was internal and is not a substitute for independent review.</p>
+
+<p>Development of 0.3.0 added a few more of the same kind: the corpus property test caught the detector's own <code>evidence_path</code> carrying a canary used as an object key (masking moved to the source); a corpus case that split a canary into a 7-character final piece was corrected to a valid split rather than lowering the documented threshold; on Windows, locking a file opened append-only fails, so the checkpoint file is opened read + append; and the end-to-end benchmark exposed the 50 ms supervisor poll, which now runs at 5 ms.</p>
+
+<h3 class="sec"><span class="sec-num">05</span> Evaluation</h3>
+<p>All numbers below come from files checked into the repository and from CI runs on the project's own machines; nothing is hand-entered. The evidence has a deliberate shape: one Windows 11 laptop (Intel Core i7-13650HX, 20 logical cores, 16 GB RAM, release build, rustc 1.100.1) and one shared GitHub Actions <code>ubuntu-latest</code> runner (4 logical cores, CI run 50110486520, commit 34ff4c6). Reading two environments together is part of the point: identical deterministic results, very different timings.</p>
+
+<h4>5.1 · Test suite</h4>
+<p>On Windows, <code>cargo test --all-features</code> runs 162 tests: 117 unit tests, 43 integration and corpus tests, and 2 documentation tests. Linux adds tests that are Unix-only (for example symlink refusal during <code>init</code>), so the Windows figure is the smaller one. Table 5 lists what the integration layers exercise.</p>
+
+<div class="table-wrap compact">
+<table>
+<colgroup><col style="width:27%"><col style="width:73%"></colgroup>
+<thead><tr><th>Suite</th><th>What it exercises</th></tr></thead>
+<tbody>
+<tr><td class="mono">src/** #[cfg(test)]</td><td>Unit tests per module: matcher, decoding stages, fragments, correlation tracker, log and verifier, checkpoints, policy, monitor pumps, text sanitisation.</td></tr>
+<tr><td class="mono">tests/adversarial.rs</td><td>The 117-case adversarial corpus driven through a <code>Session</code> exactly as the monitor drives it, plus corpus-wide properties.</td></tr>
+<tr><td class="mono">tests/cli_scan · cli_report · cli_init</td><td>The real binary: exit codes, masking, tamper detection, initialisation and symlink refusal.</td></tr>
+<tr><td class="mono">tests/cli_serve_monitor.rs</td><td>The decoy MCP server and the observe-mode monitor over real pipes.</td></tr>
+<tr><td class="mono">tests/cli_enforce.rs</td><td>Block and redact end to end, shutdown timeout, invalid limit values, hostile server names.</td></tr>
+<tr><td class="mono">tests/cli_evidence.rs</td><td>Key generation, signed checkpoints, truncation and forgery, rotation, quarantine.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 5</span> Integration and corpus layers of the mcp-canary test suite. All 162 tests pass on Windows; release-mode runs repeat the suite.</p>
+
+<p>The security tests are organised by threat rather than by module: decoding bombs and deep nesting, piece flooding, unbounded correlation state, canaries leaking into excerpts or replies, terminal escape injection, each kind of log tampering (edit, delete, reorder, relink, re-encode, duplicate keys, CRLF), truncation and full rewrite against an anchor, forged or wrong-key checkpoints, crash recovery, concurrent appenders during rotation, framing corruption by injected replies, and silent bypass on internal errors. Three things are explicitly <em>not</em> tested: there is no fuzz harness (malformed inputs are example-based), macOS is built by the release workflow but not tested in CI, and power loss is simulated by constructing torn files rather than by cutting power.</p>
+
+<h4>5.2 · Detection quality on the adversarial corpus</h4>
+<p>The corpus is generated by an independent Python script that uses only the standard library and knows nothing of the Rust implementation. It contains 117 cases, each recording what is expected and why: 51 that must be detected through a named stage, 14 that must <em>not</em> be detected (documented limits — the test fails if one starts being reported, so coverage cannot silently expand), and 52 that must produce no finding. Because three of the detected cases carry two planted values each, the 51 + 14 split yields 68 positive (case, canary) pairs and 52 clean negatives. Categories span exact, structured, escape, encoding, nested, Unicode, case, fragments (siblings, content blocks, reordered fields, unrelated objects), sessions (split, reordered, duplicated, interleaved, with noise), malformed JSON, invalid UTF-8, oversized messages, unsupported transformations, and false-positive bait: near-miss values, random canary-like values, halves of different canaries, and 40 random encoded blobs.</p>
+
+<div class="table-wrap tight">
+<table>
+<colgroup><col style="width:18%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:6%"><col style="width:6%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup>
+<thead><tr><th>Detector</th><th class="num">TP</th><th class="num">FN supp.</th><th class="num">FN doc.</th><th class="num">FP</th><th class="num">TN</th><th class="num">Recall supp.</th><th class="num">Recall all</th><th class="num">Precision</th><th class="num">FPR</th></tr></thead>
+<tbody>
+<tr><td><strong>Exact only</strong></td><td class="num">19</td><td class="num">35</td><td class="num">14</td><td class="num">0</td><td class="num">52</td><td class="num">0.352</td><td class="num">0.279</td><td class="num">1.000</td><td class="num">0.000</td></tr>
+<tr><td><strong>Full layered + sessions</strong></td><td class="num">54</td><td class="num">0</td><td class="num">14</td><td class="num">0</td><td class="num">52</td><td class="num">1.000</td><td class="num">0.794</td><td class="num">1.000</td><td class="num">0.000</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 6</span> Detection metrics on the 117-case adversarial corpus (68 positive pairs, 52 clean negatives). “FN supp.” are supported leaks missed (wrong answers); “FN doc.” are the 14 documented, unsupported misses. Recorded from the release benchmark; the corpus is deterministic, so Windows and Linux CI report the same figures.</p>
+
+<figure>
+  <div class="fig-light">
+    <div class="bars">
+      <div class="bar-row">
+        <span class="bar-label"><b>Exact only</b><small>raw bytes</small></span>
+        <span class="bar-track" aria-hidden="true">
+          <span class="bar-fill strong" style="width:27.9%;background:#c9962a"></span>
+          <span class="bar-fill" style="width:51.5%;background:#d98b7a"></span>
+          <span class="bar-fill soft" style="width:20.6%;background:#e8d6a6"></span>
+        </span>
+        <span class="bar-value">19 / 68</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label"><b>Full layered</b><small>decode + fragments</small></span>
+        <span class="bar-track" aria-hidden="true">
+          <span class="bar-fill strong" style="width:79.4%;background:#c9962a"></span>
+          <span class="bar-fill soft" style="width:20.6%;background:#e8d6a6"></span>
+        </span>
+        <span class="bar-value">54 / 68</span>
+      </div>
+    </div>
+    <p class="small" style="margin:7pt 0 0"><strong style="color:#c9962a">■</strong> detected &nbsp; <strong style="color:#d98b7a">■</strong> supported but missed &nbsp; <strong style="color:#dcc582">■</strong> documented miss (unsupported transform). Each bar spans 68 positive pairs. False positives: 0 of 52 clean cases for both detectors, plus 0 on 20,000 synthetic clean messages.</p>
+  </div>
+  <figcaption><span class="t">Figure 2</span> What the layered detector adds. The 14 documented misses are the same transformations the corpus requires to stay undetected; “recall, supported” is 1.000 by construction, so the honest headline is the 20.6% documented miss rate and the absence of false positives, not a recall claim about real attacks.</figcaption>
+</figure>
+
+<p>Three readings matter. First, “recall, supported” is 1.000 <em>by construction</em>: the corpus encodes what the tool is designed to detect, and the suite fails otherwise. Second, the meaningful numbers are the 14 documented misses (20.6% of 68 positives) and the false-positive count: zero on the 52 clean cases and zero across 20,000 generated clean messages. Third, none of this estimates detection of real attacks. The corpus is self-authored; it measures that the implementation does what it says, not how well it would do against an adversary who has read this paper.</p>
+
+<h4>5.3 · Throughput and per-message latency</h4>
+<p>The synthetic detector benchmark feeds 20,000 generated clean messages (15.1 MiB) — tool calls, text results, hex blobs, notifications, tool lists — directly to the detector without I/O. Each timed section is repeated five times; the benchmark was run twice on the laptop (runs A and B) and prints a full report into the CI job summary on every push. Tables 7 and 8 record both environments.</p>
+
+<div class="table-wrap tight">
+<table>
+<colgroup><col style="width:19%"><col style="width:17%"><col style="width:17%"><col style="width:15%"><col style="width:16%"><col style="width:16%"></colgroup>
+<thead><tr><th>Mode</th><th class="num">Run A, MiB/s</th><th class="num">Run B, MiB/s</th><th class="num">p50</th><th class="num">p95</th><th class="num">p99</th></tr></thead>
+<tbody>
+<tr><td><strong>Exact only</strong></td><td class="num">56.3 (51.3–60.5)</td><td class="num">70.0 (65.0–76.2)</td><td class="num">8.8–11.8 µs</td><td class="num">13.9–20.0 µs</td><td class="num">32.6–34.6 µs</td></tr>
+<tr><td><strong>Full layered (default)</strong></td><td class="num">3.8 (3.7–4.6)</td><td class="num">4.1 (4.0–4.3)</td><td class="num">59–62 µs</td><td class="num">796–805 µs</td><td class="num">1.3 ms</td></tr>
+<tr><td><strong>Full + case-insensitive</strong></td><td class="num">4.2 (3.8–4.3)</td><td class="num">5.5 (4.3–7.1)</td><td class="num">42–60 µs</td><td class="num">597–793 µs</td><td class="num">0.95–1.2 ms</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 7</span> Detector throughput and latency on the Windows laptop, 20,000 clean messages (15.1 MiB), median of 5 repeats with min–max in parentheses; runs A and B are separate full benchmark executions of the release build.</p>
+
+<div class="table-wrap tight">
+<table>
+<colgroup><col style="width:26%"><col style="width:26%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>
+<thead><tr><th>Mode</th><th class="num">Throughput, MiB/s</th><th class="num">p50</th><th class="num">p95</th><th class="num">p99</th></tr></thead>
+<tbody>
+<tr><td><strong>Exact only</strong></td><td class="num">263.0 (258.8–264.1)</td><td class="num">2.7 µs</td><td class="num">4.8 µs</td><td class="num">5.5 µs</td></tr>
+<tr><td><strong>Full layered (default)</strong></td><td class="num">10.4 (10.2–10.5)</td><td class="num">25.8 µs</td><td class="num">362 µs</td><td class="num">449 µs</td></tr>
+<tr><td><strong>Full + case-insensitive</strong></td><td class="num">10.5 (10.5–10.5)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 8</span> The same benchmark on the shared GitHub Actions <code>ubuntu-latest</code> runner (4 cores, commit 34ff4c6, Linux CI run 50110486520). Same code, different machine — compare only numbers from one environment.</p>
+
+<p>The gap between enabling the default layered detector and running exact-only matching is the cost of decoding: about 14× more time per byte on the laptop, and about 25× on the slower CI cores. That is the price of inspecting every Base64, escape and whitespace view of every string. Two caveats accompany the table. Repeated full runs on the same laptop differed by up to 1.5× in throughput, and the CI runner — shared, slower single-thread cores — differs from the laptop by more than a factor of two; the difference was not investigated further. Against version 0.2.0 on the same laptop (single run: exact 60.5 MiB/s, full 2.5 MiB/s, case-insensitive 3.3 MiB/s, p99 2.1–4.0 ms) the 0.3 detector does more work per message — every string is always searched, a whitespace stage and piece extraction were added — and is not slower; with this variance that reads as “no regression”, not as a measured speed-up.</p>
+<p>Over the whole adversarial corpus, including one 256 KiB message, full-layered inspection takes 19–22 µs at the median, 0.9–1.0 ms at p95, 1.2–3.1 ms at p99, and 23–45 ms at the maximum.</p>
+
+<h4>5.4 · What recording evidence costs</h4>
+<p>Appending an event takes a lock, recovers any torn tail, reads the previous record, hashes, writes and <code>fsync</code>s. On Windows/NTFS the <code>fsync</code> dominates: 11–12 ms per append. Verification of a 1,000-record chain must re-encode every record to check its bytes are canonical, which is why it is slower in 0.3 than in 0.2 on the same machine.</p>
+
+<div class="table-wrap">
+<table>
+<colgroup><col style="width:38%"><col style="width:17%"><col style="width:17%"><col style="width:15%"><col style="width:13%"></colgroup>
+<thead><tr><th>Operation</th><th>Windows A</th><th>Windows B</th><th>Linux CI</th><th>v0.2.0 Windows</th></tr></thead>
+<tbody>
+<tr><td>Append one event (lock, recover check, tail read, hash, write, <code>fsync</code>)</td><td class="num">12.1 ms (11.9–12.6)</td><td class="num">10.9 ms (10.5–12.0)</td><td class="num">748 µs (535–1226)</td><td class="num">14.2 ms</td></tr>
+<tr><td>Verify a 1,000-record chain (hash, canonical-bytes check, links)</td><td class="num">47.1 ms (40.3–56.1)</td><td class="num">44.6 ms (27.7–46.9)</td><td class="num">9.9 ms (9.8–14.6)</td><td class="num">31.2 ms</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 9</span> Evidence-log cost, median and min–max of 5 repeats. The v0.2.0 column is a single run on the same laptop; the slower 0.3 verification reflects the added canonical-bytes check.</p>
+
+<h4>5.5 · End to end: a 304-message session</h4>
+<p>Finally, a scripted MCP session — handshake, <code>tools/list</code>, then 300 tool calls, resource reads and prompt lists, one of which leaks a canary — was piped into the decoy server directly and again through the monitor, measuring wall time from process start to exit, including start-up and evidence recording.</p>
+
+<div class="table-wrap">
+<table>
+<colgroup><col style="width:37%"><col style="width:24%"><col style="width:18%"><col style="width:21%"></colgroup>
+<thead><tr><th>Configuration</th><th>Windows, this release</th><th>Windows, v0.2.0</th><th>Linux CI, this release</th></tr></thead>
+<tbody>
+<tr><td>Decoy server directly</td><td class="num">19.5 ms (18.9–36.7)</td><td class="num">21.2 ms (19.0–23.5)</td><td class="num">1.8 ms</td></tr>
+<tr><td>Monitor (<code>observe</code>) + decoy server</td><td class="num">48.5 ms (46.6–55.1)</td><td class="num">50.5 ms (49.8–52.9)</td><td class="num">8.6 ms (7.7–162.8)</td></tr>
+<tr><td>Monitor (<code>--policy block</code>) + decoy server</td><td class="num">52.0 ms (48.9–72.6)</td><td class="num">not available</td><td class="num">10.5 ms</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 10</span> End-to-end wall time for a 304-message scripted session (median and min–max). Every configuration returned 303 responses: the notification gets none, and under <code>block</code> the leaking call is answered by the monitor with a JSON-RPC error.</p>
+
+<p>Observe mode adds about 29 ms on Windows over the decoy alone — almost all of it the second process start-up, the startup verification of the log and one <code>fsync</code>, not per-message inspection (the 304 messages cost well under a millisecond of detector time). Blocking adds another 3.5 ms. An earlier run of 0.3.0 measured 97.9 ms for the observe row; the cause was the supervisor polling every 50 ms and losing up to one interval after the server exited. With the poll at 5 ms the row is 48.5 ms. The Linux CI numbers show the same shape at a different scale, and also report the benchmark process's peak resident set: 36.4 MiB (<code>VmHWM</code>). Peak memory is not measured on Windows because the benchmark reads <code>/proc</code>.</p>

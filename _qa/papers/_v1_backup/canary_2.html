@@ -1,0 +1,164 @@
+<h3 class="sec"><span class="sec-num">03</span> Design</h3>
+<h4>3.1 · One binary, six roles</h4>
+<p>mcp-canary 0.3.0 is a single Rust binary, <code>canary</code>, with an accompanying library. It generates and plants canaries, runs a decoy MCP server, proxies a real MCP server over stdio, detects planted values on the wire, writes and verifies the evidence log, and offers offline scanning of JSON Lines logs. Figure 1 shows the monitor's data flow in the default observe mode: two forwarding threads copy bytes unchanged, complete messages are queued to one analyzer thread through a bounded queue of 256 messages, and the analyzer writes events to an append-only log. In an enforcing mode (<code>--policy block</code> or <code>redact</code>) the client-to-server thread holds each message, inspects and records it synchronously, then forwards, redacts or blocks it.</p>
+
+<h4>3.2 · Canaries and the decoy server</h4>
+<p>A canary value is <code>CANARY-</code> followed by 32 hex digits — 128 bits drawn from the operating system's random number generator — so it is unique, unguessable and trivially recognisable in text. <code>canary init</code> plants three environment canaries by default (configurable from 1 to 50) and ten more inside a real stdio MCP decoy server, writing a manifest under <code>.canary/</code>, a decoy environment file and an entry to paste into an MCP client's configuration. <code>canary generate --label &lt;where&gt;</code> adds canaries to plant in a wiki page, a ticket or any other document an agent can read. Writes are staged through <code>create_new</code> temporary files and renamed; existing files are never overwritten without <code>--force</code> and symlink destinations are refused.</p>
+<p>The decoy server (<code>canary serve</code>) speaks MCP on stdio and behaves like a plausible internal service. Its tools, resources and prompts return values drawn from the manifest — fake billing keys, deploy tokens and database passwords — and nothing else. It has no command execution, no file access and no network access; a decoy that could be turned into a confused deputy would defeat its own purpose.</p>
+
+<figure>
+  <div class="fig-dark" style="--fig-bg:#15110a">
+    <svg viewBox="0 0 960 318" role="img" aria-label="mcp-canary monitor architecture: an MCP client talks JSON-RPC over stdio to canary monitor, which frames each line, forwards bytes unchanged to real MCP servers through a client-to-server pump, queues a copy to a single analyzer, and writes hash-chained events. A decoy MCP server is served through the same monitor." xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Mono', Consolas, monospace">
+      <defs>
+        <marker id="ca-arrow" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="7" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 3 L0 6 Z" fill="#f5c451"/></marker>
+        <marker id="ca-arrow-dim" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="7" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 3 L0 6 Z" fill="#c8b890"/></marker>
+      </defs>
+
+      <!-- client -->
+      <rect x="6" y="96" width="128" height="116" rx="6" fill="#221a0f" stroke="#5a4a26"/>
+      <text x="70" y="122" text-anchor="middle" fill="#f3ead6" font-size="11.5" font-weight="700" font-family="Archivo, Arial, sans-serif">MCP client</text>
+      <text x="70" y="139" text-anchor="middle" fill="#c8b890" font-size="8.6">agent + host</text>
+      <text x="70" y="160" text-anchor="middle" fill="#c8b890" font-size="8.6">writes JSON-RPC</text>
+      <text x="70" y="173" text-anchor="middle" fill="#c8b890" font-size="8.6">on stdio</text>
+      <text x="70" y="194" text-anchor="middle" fill="#ffd98a" font-size="8.2">prompt-injected</text>
+      <text x="70" y="205" text-anchor="middle" fill="#ffd98a" font-size="8.2">or ordinary</text>
+
+      <!-- arrows client <-> monitor -->
+      <line x1="136" y1="80" x2="163" y2="80" stroke="#f5c451" stroke-width="1.6" marker-end="url(#ca-arrow)"/>
+      <text x="150" y="71" text-anchor="middle" fill="#b7a67b" font-size="7.2">JSON-RPC</text>
+      <line x1="166" y1="154" x2="138" y2="154" stroke="#f5c451" stroke-width="1.6" marker-end="url(#ca-arrow)"/>
+      <text x="151" y="169" text-anchor="middle" fill="#b7a67b" font-size="7.2">forwarded</text>
+
+      <!-- monitor container -->
+      <rect x="150" y="10" width="520" height="300" rx="8" fill="#1a150c" stroke="#5a4a26" stroke-dasharray="5 4"/>
+      <text x="166" y="32" fill="#f3ead6" font-size="11.5" font-weight="700" font-family="Archivo, Arial, sans-serif">canary monitor · single process</text>
+      <text x="654" y="32" text-anchor="end" fill="#b7a67b" font-size="7.8">stdio proxy · observe by default</text>
+
+      <!-- pump c->s -->
+      <rect x="166" y="46" width="176" height="58" rx="5" fill="#241c10" stroke="#5a4a26"/>
+      <text x="176" y="64" fill="#f3ead6" font-size="9.6" font-weight="600" font-family="Archivo, Arial, sans-serif">client → server pump</text>
+      <text x="176" y="79" fill="#c8b890" font-size="8.2">newline framing · 4 MiB cap</text>
+      <text x="176" y="92" fill="#c8b890" font-size="8.2">forwarded bytes unchanged</text>
+
+      <line x1="342" y1="75" x2="354" y2="75" stroke="#f5c451" stroke-width="1.5" marker-end="url(#ca-arrow)"/>
+
+      <!-- queue -->
+      <rect x="356" y="46" width="112" height="58" rx="5" fill="#241c10" stroke="#5a4a26"/>
+      <text x="365" y="64" fill="#f3ead6" font-size="9.6" font-weight="600" font-family="Archivo, Arial, sans-serif">bounded queue</text>
+      <text x="365" y="79" fill="#c8b890" font-size="8.2">256 messages</text>
+      <text x="365" y="92" fill="#c8b890" font-size="8.2">back-pressure</text>
+
+      <line x1="468" y1="75" x2="484" y2="75" stroke="#f5c451" stroke-width="1.5" marker-end="url(#ca-arrow)"/>
+
+      <!-- analyzer -->
+      <rect x="486" y="46" width="168" height="162" rx="5" fill="#241c10" stroke="#5a4a26"/>
+      <text x="496" y="64" fill="#f3ead6" font-size="9.6" font-weight="600" font-family="Archivo, Arial, sans-serif">analyzer thread</text>
+      <text x="496" y="81" fill="#c8b890" font-size="8.2">detector stages, in order</text>
+      <text x="496" y="94" fill="#c8b890" font-size="8.2">exact → json-string</text>
+      <text x="496" y="107" fill="#c8b890" font-size="8.2">→ decode ≤ 3 layers</text>
+      <text x="496" y="120" fill="#c8b890" font-size="8.2">→ join · assemble</text>
+      <line x1="496" y1="130" x2="644" y2="130" stroke="#4b3e22" stroke-width="1"/>
+      <text x="496" y="146" fill="#f5c451" font-size="8.4" font-weight="600">enforcement (opt-in)</text>
+      <text x="496" y="159" fill="#c8b890" font-size="8.2">block · redact · on-error</text>
+      <line x1="496" y1="170" x2="644" y2="170" stroke="#4b3e22" stroke-width="1"/>
+      <text x="496" y="186" fill="#c8b890" font-size="8.2">alerts → stderr</text>
+      <text x="496" y="199" fill="#c8b890" font-size="8.2">events → append + fsync</text>
+
+      <!-- server -> client pump -->
+      <rect x="166" y="128" width="176" height="54" rx="5" fill="#241c10" stroke="#5a4a26"/>
+      <text x="176" y="146" fill="#f3ead6" font-size="9.6" font-weight="600" font-family="Archivo, Arial, sans-serif">server → client pump</text>
+      <text x="176" y="161" fill="#c8b890" font-size="8.2">forwarded unchanged</text>
+      <text x="176" y="173" fill="#c8b890" font-size="8.2">leaks &amp; exposures inspected</text>
+
+      <!-- analyzer -> evidence -->
+      <line x1="570" y1="208" x2="570" y2="224" stroke="#f5c451" stroke-width="1.5" marker-end="url(#ca-arrow)"/>
+
+      <!-- evidence log -->
+      <rect x="166" y="228" width="488" height="68" rx="5" fill="#241c10" stroke="#5a4a26"/>
+      <text x="176" y="246" fill="#f3ead6" font-size="9.6" font-weight="600" font-family="Archivo, Arial, sans-serif">evidence log · events.jsonl + segments</text>
+      <text x="176" y="261" fill="#c8b890" font-size="8.2">canonical JSON · seq · prev_hash → hash (SHA-256) · fsync per append</text>
+      <text x="176" y="275" fill="#c8b890" font-size="8.2">rotate at 64 MiB · quarantine broken files · verify-events offline</text>
+      <text x="176" y="288" fill="#ffd98a" font-size="8.2">optional: Ed25519-signed checkpoint as an external anchor</text>
+
+      <!-- arrows monitor <-> real servers -->
+      <line x1="670" y1="70" x2="702" y2="70" stroke="#f5c451" stroke-width="1.6" marker-end="url(#ca-arrow)"/>
+      <line x1="704" y1="96" x2="672" y2="96" stroke="#c8b890" stroke-width="1.3" marker-end="url(#ca-arrow-dim)"/>
+      <text x="686" y="84" text-anchor="middle" fill="#b7a67b" font-size="6.8">req · resp</text>
+
+      <!-- real servers -->
+      <rect x="706" y="44" width="244" height="72" rx="6" fill="#221a0f" stroke="#5a4a26"/>
+      <text x="718" y="64" fill="#f3ead6" font-size="10.5" font-weight="700" font-family="Archivo, Arial, sans-serif">real MCP servers</text>
+      <text x="718" y="80" fill="#c8b890" font-size="8.4">filesystem · tickets · database</text>
+      <text x="718" y="94" fill="#c8b890" font-size="8.4">reached only through the monitor</text>
+      <text x="718" y="107" fill="#ffd98a" font-size="8">bytes never rewritten in observe mode</text>
+
+      <!-- decoy -->
+      <rect x="706" y="170" width="244" height="124" rx="6" fill="#221a0f" stroke="#5a4a26"/>
+      <text x="718" y="190" fill="#f5c451" font-size="10.5" font-weight="700" font-family="Archivo, Arial, sans-serif">decoy MCP server</text>
+      <text x="718" y="206" fill="#c8b890" font-size="8.4">canary serve · “internal-ops-tools”</text>
+      <text x="718" y="221" fill="#c8b890" font-size="8.4">tools + resources look like</text>
+      <text x="718" y="234" fill="#c8b890" font-size="8.4">billing keys, deploy tokens,</text>
+      <text x="718" y="247" fill="#c8b890" font-size="8.4">database passwords</text>
+      <text x="718" y="264" fill="#ffd98a" font-size="8.2">answers only from the manifest —</text>
+      <text x="718" y="277" fill="#ffd98a" font-size="8.2">no commands, files or network</text>
+      <line x1="706" y1="246" x2="674" y2="246" stroke="#f5c451" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#ca-arrow)"/>
+      <text x="688" y="150" text-anchor="middle" fill="#b7a67b" font-size="6.8" transform="rotate(90 688 150)">wrapped by the same monitor</text>
+    </svg>
+  </div>
+  <figcaption><span class="t">Figure 1</span> <strong>mcp-canary in observe mode.</strong> The monitor frames each stdio line, forwards it byte-for-byte, and queues a copy to a single analyzer that runs the detector stages and appends canonical events. In enforcing modes the client-to-server pump holds each message until it has been inspected and recorded. The decoy server is just another MCP server the agent reaches through the monitor.</figcaption>
+</figure>
+
+<h4>3.3 · A transparent stdio monitor</h4>
+<p><code>canary monitor [options] -- &lt;cmd&gt;</code> wraps any stdio MCP server. In observe mode two forwarding threads copy bytes unchanged in each direction, including CRLF line endings and invalid UTF-8, while a bounded channel of 256 complete messages feeds the analyzer. Messages are framed on <code>\n</code> with a hard per-message cap of 4 MiB by default (<code>--max-message-bytes</code>, 1 KiB to 64 MiB). A line over the cap is never buffered whole: it is scanned in streaming exact-match mode and, in an enforcing monitor, is handled according to the error policy. The server's stderr is passed through, diagnostics go only to stderr, and stdout carries nothing but the server's own protocol.</p>
+<p>Backpressure is the pipe's own: a slow reader slows the agent, never grows a buffer. The lifecycle supervisor closes the server's stdin when the client closes its own and kills the server if it has not exited within <code>--shutdown-timeout</code> (1–3600 s, default 10 s); it exits with the server's exit code. The supervisor polls every 5 ms; an earlier 50 ms poll added up to one interval after the server exited and was visible as a 97.9 ms session in an early benchmark run (§5.5).</p>
+
+<h4>3.4 · The detection pipeline</h4>
+<p>For every complete message the detector applies a fixed, ordered set of views. Each canary is reported once — from the first view that contains it — and the event records the chain of steps that produced the match as provenance. The exact bytes are searched first; then every JSON string and object key is unescaped and searched, whatever the decoding budget; then decoded views are generated breadth-first to a depth of at most three stages from each string (or from the raw text when the message is not JSON). Table 2 lists the stages.</p>
+
+<div class="table-wrap compact">
+<table>
+<colgroup><col style="width:17%"><col style="width:61%"><col style="width:22%"></colgroup>
+<thead><tr><th>Stage</th><th>What it sees through</th><th>Confidence</th></tr></thead>
+<tbody>
+<tr><td class="mono">exact</td><td>The raw bytes of the message, unchanged.</td><td>high</td></tr>
+<tr><td class="mono">json-string</td><td>Every JSON string value and object key, unescaped — catches <code>\u0043ANARY-…</code> and similar.</td><td>high</td></tr>
+<tr><td class="mono">url-decode</td><td><code>%XX</code> percent-encoding.</td><td>high</td></tr>
+<tr><td class="mono">escape-decode</td><td><code>\xNN</code>, <code>\uNNNN</code> including surrogate pairs, <code>\n</code>-style escapes, <code>&amp;#NN;</code>, <code>&amp;#xNN;</code> and named entities such as <code>&amp;amp;</code>.</td><td>high</td></tr>
+<tr><td class="mono">base64</td><td>Standard and URL-safe alphabets, padded or unpadded, all four alignments, runs of at least 52 characters.</td><td>high</td></tr>
+<tr><td class="mono">unicode-normalize</td><td>NFKC folding, removal of zero-width and invisible characters, Unicode tag characters mapped to ASCII.</td><td>medium</td></tr>
+<tr><td class="mono">whitespace-strip</td><td>Spaces, tabs and line breaks inserted between characters (also line-wrapped Base64).</td><td>medium</td></tr>
+<tr><td class="mono">fragment-join</td><td>Strings that are siblings in one object, elements of one array, or share a schema path across array elements (e.g. <code>/content/*/text</code>), concatenated in order with their decoded views. Unrelated fields are never joined.</td><td>medium</td></tr>
+<tr><td class="mono">fragment-assemble</td><td>Verified pieces of one canary seen across the last <code>--fragment-window</code> messages (default 32) in the same direction (§3.5).</td><td>medium</td></tr>
+<tr><td class="mono">case-fold</td><td>ASCII case-insensitive matching on every view; opt-in with <code>--case-insensitive</code>.</td><td>medium</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 2</span> Detection stages in evaluation order. High-confidence stages decode a documented encoding; medium-confidence stages rely on normalisation or on assembling related text. Everything else — hex, Base32, ROT13, gzip, homoglyphs, paraphrases — is deliberately not attempted.</p>
+
+<p>Every stage is bounded three ways: a maximum input size, a maximum output size of 4 MiB, and per-message budgets of 4,096 decoded views, 64 MiB of decoded text and 256 Base64 decodings. When a limit stops a layer from finishing, the event log receives an <code>observation_error</code> saying the message was not fully inspected — silence is never the fallback. Messages larger than the cap skip the layered path entirely and receive streaming exact matching only; an enforcing monitor then follows its error policy for the uninspected remainder.</p>
+
+<h4>3.5 · Fragments across fields and messages</h4>
+<p>Two mechanisms cover values that never appear whole. <em>Fragment-join</em> works inside one message and only over related strings: siblings in an object, elements of an array, or fields sharing a schema path across array elements. This restriction was added after the 0.2.0 audit: joining every string in a message produced false positives from unrelated fields and order-dependent misses. <em>Fragment-assemble</em> works across messages. A string qualifies as a piece of a canary only if it contains at least 8 characters including at least 6 of the canary's 32 random hex digits, or is a prefix/suffix boundary of a canary. Qualified pieces are remembered per direction for the last <code>--fragment-window</code> messages (default 32). When the remembered pieces of one canary cover every character, the canary is reported with each contributing piece's message number, JSON path and byte range. Order and duplicates do not matter; at most 256 pieces are kept per message and 512 per direction, evicting the oldest first.</p>
+
+<h4>3.6 · Optional enforcement</h4>
+<p>Observe mode rewrites nothing. With <code>--policy block</code>, a client-to-server message containing a canary is not forwarded: a request receives a JSON-RPC error with code <code>-32051</code> and the message “message blocked by the mcp-canary monitor policy” (no detection details) against its <code>id</code>; a notification is dropped; a reply the client was sending to a server request is replaced with an error response. With <code>--policy redact</code>, literal canary values in JSON strings and keys become <code>[REDACTED:cnry_…]</code> and the message is re-serialised as one line (member order may change); if the redacted message still contains a canary, for example Base64-encoded, it is blocked. <code>--on-error open|closed</code> decides what happens to a message that could not be fully inspected or whose evidence could not be recorded. Replies injected by the monitor are written only between complete server messages, so the client's stdout framing is never corrupted. Every event records the <code>action</code> (<code>forwarded</code>, <code>blocked</code>, <code>redacted</code>) and the <code>policy</code> in force. Enforcement is best-effort by construction: a canary in an unsupported encoding passes.</p>
+
+<h4>3.7 · Evidence log, checkpoints and what each proves</h4>
+<p>The evidence log is a sequence of JSON Lines records. Each record is written in a canonical encoding — object members sorted by key bytes, no whitespace, <code>serde_json</code> string escaping — and carries <code>v</code>, <code>seq</code> (from 1), <code>prev_hash</code> (64 zeros for record 1) and <code>hash</code>, the lowercase hex SHA-256 of the canonical record without <code>hash</code>. The full record adds the event fields: timestamp, kind, canary id and kind, location, detection steps, confidence, classification, action, policy, occurrences, direction, method, request id, tool, line number, evidence path, a masked excerpt, error and source. Formats 2 and 3 verify; format 3 adds <code>action</code> and <code>policy</code>.</p>
+<p>Writers serialise on a lock file. An append recovers a torn final line from a crash (moving it to a side file and logging an observation error), rotates the active file into <code>events.000001.jsonl</code>, … at 64 MiB or on <code>canary rotate</code>, then writes and <code>fsync</code>s the new records. Every open — <code>scan</code>, <code>monitor</code>, <code>rotate</code> — verifies the active file linked to the previous segment; if verification fails the file is renamed <code>events.broken-*.jsonl</code> and kept, and a new segment starts with an <code>observation_error</code> naming it, its SHA-256 and how many records verified. Broken evidence stays outside the verified chain, so an old checkpoint covering it fails with <code>AnchorMismatch</code> — the correct outcome.</p>
+<p><code>canary verify-events</code> re-runs the algorithm offline: it re-encodes every record and requires the bytes on disk to match the canonical form exactly (so re-encoded lines and duplicate JSON keys fail), checks hashes, sequence and links, and checks anchors from a checkpoint file. Checkpoints can be unsigned or signed with Ed25519: <code>key_id</code> is the first 16 hex digits of SHA-256 over the 32-byte public key, and the signature covers <code>mcp-canary checkpoint v1\n</code> plus the canonical checkpoint object without <code>sig</code>. Keys are created with <code>create_new</code> (mode 0600 on Unix) and never overwritten. Table 3 states exactly what is and is not detected.</p>
+
+<div class="table-wrap">
+<table>
+<colgroup><col style="width:34%"><col style="width:22%"><col style="width:22%"><col style="width:22%"></colgroup>
+<thead><tr><th>Property</th><th>No trusted reference</th><th>Checkpoint / head kept elsewhere</th><th>Signed checkpoint</th></tr></thead>
+<tbody>
+<tr><td>A record edited, inserted, deleted or reordered in the middle</td><td><span class="t-ok">Detected</span></td><td><span class="t-ok">Detected</span></td><td><span class="t-ok">Detected</span></td></tr>
+<tr><td>Records removed from the end (truncation)</td><td><span class="t-bad">Not detected</span></td><td><span class="t-ok">Detected</span></td><td><span class="t-ok">Detected</span></td></tr>
+<tr><td>Whole chain rewritten with recomputed hashes</td><td><span class="t-bad">Not detected</span></td><td><span class="t-ok">Detected</span> for the checkpointed prefix</td><td><span class="t-ok">Detected</span></td></tr>
+<tr><td>Who vouched for the head</td><td>Nothing</td><td>Nothing</td><td><span class="t-ok">Holder of the private key</span></td></tr>
+<tr><td>Records written after the last checkpoint</td><td>Hash chain only</td><td>Hash chain only</td><td>Hash chain only</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table 3</span> What the evidence log proves. A hash chain is integrity, not authenticity; a signature authenticates the checkpoint head at a time, not the truth of the events, and protects nothing written after it.</p>

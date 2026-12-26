@@ -1,0 +1,80 @@
+<h3 class="sec"><span class="sec-num">06</span> Limits and what would change the claims</h3>
+<p>The limits of mcp-canary are not incidental; they follow from the design and are recorded in the repository as test fixtures. The most important are below.</p>
+<ul>
+  <li><strong>A tripwire, not a DLP.</strong> It detects only values that were planted and are present in its manifest. It cannot recognise a real secret, judge whether a message is sensitive, or understand meaning.</li>
+  <li><strong>Evasion is cheap for anyone who knows the detector.</strong> Detection is substring matching over a fixed, documented list of transformations, and every canary begins with <code>CANARY-</code>. The corpus records 14 unsupported transformations as required negatives so that coverage can never be claimed silently; an adversary who reads this paper can pick one.</li>
+  <li><strong>Fragment bounds are thresholds.</strong> A piece must carry at least 8 characters including 6 hex digits, both sides must be in the same direction, and the default window is 32 messages. Splitting more finely, more slowly, or encoding the pieces separately defeats assembly.</li>
+  <li><strong>stdio only.</strong> Streamable HTTP and HTTP+SSE MCP transports are not monitored. The design notes live in <code>docs/STREAMABLE_HTTP.md</code>; nothing in this report applies to them.</li>
+  <li><strong>Tamper-evident, not tamper-proof.</strong> Without a checkpoint or head kept beyond the attacker's reach, truncation at the end and a full rewrite with recomputed hashes are undetectable. A checkpoint signature authenticates the head at a time, not the events, and protects nothing written after it. A local administrator or a modified binary defeats everything.</li>
+  <li><strong>Enforcement is best-effort.</strong> Blocking stops only what the recogniser finds. Enforcing modes hold each message until its newline, adding latency proportional to message size, and the message cap becomes a hard limit or a bypass depending on <code>--on-error</code>. Redaction re-serialises JSON, so member order and number formatting may change.</li>
+  <li><strong>Evaluation is narrow.</strong> One laptop and one shared CI runner, synthetic clean traffic, a self-authored corpus, 162 tests with no fuzz harness, macOS built but not tested in CI, power loss simulated rather than induced, and real MCP servers other than the decoy exercised only by hand. The benchmarks do not measure Windows peak memory.</li>
+</ul>
+<p>These constraints also point to the work that would most change the picture: an independently authored corpus and a third-party evaluation; a fuzz harness for the decoder and the evidence reader; an implementation of the HTTP/SSE design; and a Merkle-tree or transparency-log anchor so that inclusion and consistency can be shown to outsiders without handing them the whole log. None of this is claimed today.</p>
+
+<h3 class="sec"><span class="sec-num">07</span> Related work</h3>
+<p><strong>Prompt injection and MCP security.</strong> Greshake et al. showed that instructions embedded in retrieved content can steer LLM-integrated applications, and named the class indirect prompt injection [2]; the OWASP Top 10 for LLM applications lists prompt injection as its first risk [5]. The Model Context Protocol's own security guidance [6, 7] concentrates on authorization, confused-deputy risks and transport trust — important, but orthogonal to the post-hoc question of whether a planted value left an agent. mcp-canary is indifferent to <em>how</em> an agent was steered; it observes what crossed the wire.</p>
+<p><strong>Canary tokens and honeytokens.</strong> Spitzner introduced honeytokens as honeypots without a service: unique, fake pieces of data that should never be used [3]. Thinkst's Canarytokens brought the idea to documents, URLs and DNS callbacks [4]. Those tools rely on a callback or a file open; an MCP tool call can exfiltrate a token inside ordinary JSON that no web server ever sees. mcp-canary brings the token to that message layer and adds a layered decoder, cross-message fragments and local evidence, while dropping any network callback by design.</p>
+<p><strong>Runtime information-flow control.</strong> CaMeL and FIDES defend by construction: capability-tracking interpreters, privileged/quarantined model splits, confidentiality and integrity labels [10, 11]. They answer “should this flow happen?” inside a runtime the operator controls. mcp-canary does not prevent a flow and needs no runtime changes; it answers “did this planted value leave?” for agents and servers that are already running. The two are complementary: a monitor can tell an IFC system what leaked, and IFC can stop the leak from arising.</p>
+<p><strong>Tamper-evident logs.</strong> Hash-chained audit logs go back to Schneier and Kelsey [9]; Crosby and Wallach introduced history trees for efficient tamper-evident logging without a trusted verifier holding the whole log [8]; Certificate Transparency applies Merkle trees at internet scale [12]. mcp-canary chooses the simplest structure — a linear SHA-256 chain with an optional Ed25519-signed checkpoint — because verification must work offline with no infrastructure. The cost is named in Table 3: without an external anchor the chain cannot see truncation or a recomputed history. Ed25519 checkpoints follow RFC 8032 [13].</p>
+
+<h3 class="sec"><span class="sec-num">08</span> Conclusion</h3>
+<p>mcp-canary 0.3.0 turns a simple idea — plant something worthless, watch it leave — into a complete local instrument for MCP agents: a decoy server that feeds the bait, a byte-transparent monitor on stdio, a deterministic detector over a documented and bounded set of transformations, and a hash-chained evidence log with optional signed checkpoints. Its guarantees are real but narrow. On a self-authored 117-case corpus the layered detector catches all 54 catchable planted pairs, misses the 14 documented negatives, and raises no false positives; the full pipeline runs at a few MiB per second on one laptop and adds about 30 ms to a whole session. The same design that makes the tool auditable makes it evadable, and the repository records exactly where: fourteen required misses, a fixed encoding list, stdio only, and an evidence chain that needs an outside anchor to notice a rewrite. That ledger is, in the end, the most important contribution of the release.</p>
+
+<h3 class="sec"><span class="sec-num">R</span> References</h3>
+<ol class="refs">
+  <li>Model Context Protocol. “Specification.” Version 2025-11-25 (and earlier revisions 2024-11-05 to 2025-06-18). <a href="https://modelcontextprotocol.io/specification">modelcontextprotocol.io/specification</a></li>
+  <li>K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, M. Fritz. “Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection.” arXiv:2302.12173, 2023. <a href="https://arxiv.org/abs/2302.12173">arxiv.org/abs/2302.12173</a></li>
+  <li>L. Spitzner. “Honeytokens: The Other Honeypot.” SecurityFocus, 2003; and <em>Honeypots: Tracking Hackers</em>, Addison-Wesley, 2002.</li>
+  <li>Thinkst Applied Research. “Canarytokens.” Open source, 2015–. <a href="https://canarytokens.org">canarytokens.org</a></li>
+  <li>OWASP. “LLM01: Prompt Injection.” <em>OWASP Top 10 for LLM Applications 2025</em>. <a href="https://genai.owasp.org">genai.owasp.org</a></li>
+  <li>OWASP Cheat Sheet Series. “MCP Security Cheat Sheet.” <a href="https://cheatsheetseries.owasp.org">cheatsheetseries.owasp.org</a></li>
+  <li>Model Context Protocol. “Security Best Practices.” Specification (2025-11-25). <a href="https://modelcontextprotocol.io">modelcontextprotocol.io</a></li>
+  <li>S. Crosby, D. Wallach. “Efficient Data Structures for Tamper-Evident Logging.” <em>18th USENIX Security Symposium</em>, 2009.</li>
+  <li>B. Schneier, J. Kelsey. “Secure Audit Logs to Support Computer Forensics.” <em>ACM Transactions on Information and System Security</em> 2(2):159–176, 1999.</li>
+  <li>E. Debenedetti et al. “Defeating Prompt Injections by Design.” arXiv:2503.18813, 2025. <a href="https://arxiv.org/abs/2503.18813">arxiv.org/abs/2503.18813</a></li>
+  <li>M. Costa et al. “Securing AI Agents with Information-Flow Control.” arXiv:2505.23643, 2025. <a href="https://arxiv.org/abs/2505.23643">arxiv.org/abs/2505.23643</a></li>
+  <li>B. Laurie, A. Langley, E. Kasper. “Certificate Transparency.” RFC 6962, IETF, 2013.</li>
+  <li>S. Josefsson, I. Liusvaara. “Edwards-Curve Digital Signature Algorithm (EdDSA).” RFC 8032, IETF, 2017.</li>
+  <li>mcp-canary project. <code>README.md</code>, <code>docs/EVIDENCE.md</code>, <code>docs/TESTING.md</code>, <code>docs/BENCHMARKS.md</code>, <code>docs/AUDIT.md</code>, v0.3.0 (17 December 2026). <a href="https://github.com/nirbhontop/mcp-canary">github.com/nirbhontop/mcp-canary</a></li>
+</ol>
+
+<h3 class="sec"><span class="sec-num">A</span> Appendix: reproducibility</h3>
+<h4>Commands used for the measurements in this report</h4>
+<pre><code><span class="c"># formatting, lints, tests (debug and release), documentation</span>
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-features          <span class="c"># Windows: 117 unit + 43 integration/corpus + 2 doc = 162</span>
+cargo test --release
+cargo test --doc
+
+<span class="c"># regenerate the adversarial corpus with the independent Python generator</span>
+python3 tests/fixtures/gen_corpus.py &gt; tests/fixtures/adversarial.jsonl
+
+<span class="c"># detector, corpus and end-to-end benchmarks (prints environment + medians)</span>
+cargo build --release &amp;&amp; cargo run --release --example bench
+<span class="c"># compare another binary end to end:</span>
+MCP_CANARY_BENCH_EXE=/path/to/other/canary cargo run --release --example bench
+
+<span class="c"># scripted demos</span>
+sh examples/demo.sh                <span class="c"># or: pwsh examples/demo.ps1</span></code></pre>
+
+<h4>CLI surface and exit codes</h4>
+<div class="table-wrap compact">
+<table>
+<colgroup><col style="width:34%"><col style="width:42%"><col style="width:24%"></colgroup>
+<thead><tr><th>Command</th><th>Purpose</th><th>Exit codes</th></tr></thead>
+<tbody>
+<tr><td class="mono">canary init [--dir D] [--count N] [--force]</td><td>Plant 1–50 env canaries (default 3) plus 10 decoy-server canaries.</td><td>0 ok · 1 error</td></tr>
+<tr><td class="mono">canary generate [--label L] [--count N]</td><td>Add custom canaries and print them.</td><td>0 ok · 1 error</td></tr>
+<tr><td class="mono">canary serve [--manifest M]</td><td>Run the decoy MCP server on stdio.</td><td>0 ok · 1 error</td></tr>
+<tr><td class="mono">canary monitor [opts] -- &lt;cmd&gt;</td><td>Stdio proxy with detection and optional enforcement.</td><td>the server's code</td></tr>
+<tr><td class="mono">canary scan [--log F]</td><td>Scan a JSON Lines log or stdin; events to stdout.</td><td>0 clean · 2 leak · 1 error</td></tr>
+<tr><td class="mono">canary report / status</td><td>Events newest first, across segments; counts and chain status.</td><td>0 ok · 1 error</td></tr>
+<tr><td class="mono">canary verify-events [--expect-head H]</td><td>Verify the chain offline, optionally against checkpoints and a public key.</td><td>0 intact · 3 failed · 1 error</td></tr>
+<tr><td class="mono">canary checkpoint / keygen / rotate</td><td>Record and optionally sign the verified head; create Ed25519 keys; seal a segment.</td><td>0 ok · 1 error</td></tr>
+</tbody>
+</table>
+</div>
+<p class="table-cap"><span class="t">Table A1</span> Command-line surface of <code>canary</code> 0.3.0 and its exit codes. <code>scan</code> and <code>monitor</code> share the detection options: <code>--case-insensitive</code>, <code>--exact-only</code>, <code>--record-exposures</code>, <code>--max-message-bytes</code>, <code>--fragment-window</code>, <code>--events</code>. <code>monitor</code> adds <code>--policy observe|block|redact</code>, <code>--on-error open|closed</code> and <code>--shutdown-timeout</code>.</p>
+
+<p class="sig">Paper CN-03 in the Illuscence Labs preprint series · source and evidence: <a href="https://github.com/nirbhontop/mcp-canary">github.com/nirbhontop/mcp-canary</a> · built and verified 26 December 2026. Measurements are from one laptop and one CI runner; the limitations in §6 apply to every number in §5.</p>

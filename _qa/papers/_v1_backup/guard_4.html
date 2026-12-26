@@ -1,0 +1,72 @@
+<h3 class="sec"><span class="sec-num">07</span> Limitations</h3>
+<ul>
+  <li><strong>No detection-accuracy evaluation.</strong> Precision, recall and false-positive rate have not been measured on any labelled corpus. Patterns such as SEC-005 and INJ-002 are heuristic and will both over-report and under-report; the claim of this paper is about behaviour, speed and honesty, not detection quality.</li>
+  <li><strong>Static only.</strong> Tool-description poisoning, rug pulls and runtime behaviour [4] are invisible to a tool that never starts the server or reads its responses. A paraphrased prompt-injection sentence will not match INJ-003, and an encoded override is not decoded.</li>
+  <li><strong>MCP-001 is narrow.</strong> It fires only when the literal argument <code>-y</code> is present, so <code>uvx</code> without <code>-y</code> is never flagged, and pinning by tag or commit is not recognised. This is preserved from the original and is arguably a bug.</li>
+  <li><strong>Saturating, uncalibrated score.</strong> Penalties are linear weights (25 / 15 / 7 / 2) with no empirical calibration, and the score floors at 0. It is a summary, not a risk estimate: five critical findings and fifty both read 0.</li>
+  <li><strong>Narrow file coverage.</strong> Only files with the listed names are read. Other tools' config locations, secrets in source files, and mentions of <code>.env</code> in nested ignore files are outside its view; the <code>.cursor/rules/</code> test applies to the absolute path and therefore matches any file below such a directory whatever its name.</li>
+  <li><strong>Patterns are not proofs.</strong> A clean score of 100 means none of the specific patterns matched; it does not mean the configuration is safe. A format match for a secret does not prove the credential is live.</li>
+  <li><strong>Performance scope.</strong> One machine, one OS, synthetic fixtures, warm cache, 30 runs after 3 warm-ups. Cold-cache, Linux and macOS behaviour is unmeasured, the prefilter's contribution was not isolated, and most of the large-tree gain comes from parallelism.</li>
+</ul>
+
+<h3 class="sec"><span class="sec-num">08</span> Related work</h3>
+<p><strong>Prompt injection and hidden instructions.</strong> Greshake et al. showed that instructions embedded in retrieved data can steer LLM-integrated applications, including a code assistant [1]. Boucher and Anderson demonstrated how bidirectional control characters make source code read differently to humans and compilers [2]; mcp-guard follows the same character classes for INJ-001. Pillar Security applied hidden Unicode to AI rule files and reported that both GitHub Copilot and Cursor followed the concealed instructions, recommending that such files be audited like executable code [5]. That recommendation is the direct motivation for treating rule files as a security-relevant input class.</p>
+<p><strong>Secret leakage.</strong> Meli et al. measured secret leakage in public GitHub repositories at scale and found that keys committed alongside code remain a practical exposure route [3], which motivates signature-based scanning of configuration and environment files. Invariant Labs described tool poisoning in MCP, a runtime attack that complements the static checks here [4]: the two would compose — mcp-guard flags the launch configuration before it runs, while runtime controls would have to police what a server says afterwards.</p>
+<p><strong>Guidance, matching and parallelism.</strong> The MCP specification maintains security best-practice guidance [8] and the protocol definition itself [10], and OWASP publishes an MCP security cheat sheet [9]; the rules in §4 are drawn from these sources rather than invented here. The prefilter relies on regular-expression matching with linear-time guarantees as advocated by Cox [6], and the parallel walk follows work-stealing scheduling as described by Blumofe and Leiserson [7].</p>
+<p>mcp-guard does not introduce a new attack or a new detection technique. Its contribution is a compact, inspectable implementation of checks drawn from these sources, a precisely stated rule catalogue including its quirks, and a reproducible measured comparison against its own predecessor.</p>
+
+<h3 class="sec"><span class="sec-num">09</span> Conclusion</h3>
+<p>mcp-guard turns a short list of well-known hazards in agent workspaces into a deterministic, read-only check that finishes in milliseconds and fits into a pull-request gate. Version 2 reproduces the observable behaviour of the TypeScript original — byte-identical output and exit codes on four trees — while running 4.2× to 12.4× faster on synthetic trees of 200 to 200,000 files, mostly because its directory walk and audit run in parallel. What the numbers do not say matters just as much: detection accuracy has not been measured, the tool is blind to anything that only exists at runtime, one rule is deliberately preserved in a narrower form than it should be, and a clean score is the absence of known patterns, not a guarantee. Those statements are part of the result.</p>
+
+<h3 class="sec"><span class="sec-num">R</span> References</h3>
+<ol class="refs">
+  <li>K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, M. Fritz. “Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection.” arXiv:2302.12173, 2023. <a href="https://arxiv.org/abs/2302.12173">arxiv.org/abs/2302.12173</a></li>
+  <li>N. Boucher, R. Anderson. “Trojan Source: Invisible Vulnerabilities.” <em>32nd USENIX Security Symposium</em>, 2023, pp. 6507–6524. Preprint arXiv:2111.00169. <a href="https://arxiv.org/abs/2111.00169">arxiv.org/abs/2111.00169</a></li>
+  <li>M. Meli, M. R. McNiece, B. Reaves. “How Bad Can It Git? Characterizing Secret Leakage in Public GitHub Repositories.” <em>Network and Distributed System Security Symposium (NDSS)</em>, 2019. <a href="https://ndss-symposium.org">ndss-symposium.org</a></li>
+  <li>Invariant Labs. “MCP Security Notification: Tool Poisoning Attacks.” Blog post, 1 April 2025. <a href="https://invariantlabs.ai/blog/mcp-security-notification">invariantlabs.ai/blog/mcp-security-notification</a></li>
+  <li>Pillar Security. “New Vulnerability in GitHub Copilot and Cursor: How Hackers Can Weaponize Code Agents Through Compromised Rule Files.” March 2025. <a href="https://www.pillar.security">pillar.security</a></li>
+  <li>R. Cox. “Regular Expression Matching Can Be Simple And Fast (but is slow in Java, Perl, PHP, Python, Ruby, ...).” January 2007. <a href="https://swtch.com/~rsc/regexp/regexp1.html">swtch.com/~rsc/regexp/regexp1.html</a></li>
+  <li>R. D. Blumofe, C. E. Leiserson. “Scheduling Multithreaded Computations by Work Stealing.” <em>Journal of the ACM</em> 46(5):720–748, 1999. doi:10.1145/324133.324234</li>
+  <li>Model Context Protocol. “Security Best Practices.” Specification (2025-11-25). <a href="https://modelcontextprotocol.io">modelcontextprotocol.io</a></li>
+  <li>OWASP Cheat Sheet Series. “MCP Security Cheat Sheet.” <a href="https://cheatsheetseries.owasp.org">cheatsheetseries.owasp.org</a></li>
+  <li>Model Context Protocol. “Specification.” Version 2025-11-25. <a href="https://modelcontextprotocol.io/specification">modelcontextprotocol.io/specification</a></li>
+</ol>
+<p class="footnote">Each reference was checked against a public record. Invariant Labs' post [4] was confirmed through search results and secondary coverage and was not read directly by the author.</p>
+
+<h3 class="sec"><span class="sec-num">A</span> Appendix: reproducibility</h3>
+<h4>Commands used for the measurements in this report</h4>
+<pre><code><span class="c"># build and test (10 passing tests)</span>
+cargo build --release
+cargo test --release
+
+<span class="c"># parity: byte-identical stdout (text and --json) and exit codes vs the TypeScript baseline</span>
+node node_modules/typescript/bin/tsc -p bench/ts-baseline
+node bench/parity.mjs /tmp/medium
+
+<span class="c"># synthetic trees and the latency comparison</span>
+node bench/gen-fixtures.mjs /tmp/medium 400 50 25
+node bench/bench.mjs 30 /tmp/medium
+
+<span class="c"># install and run from anywhere</span>
+cargo install --git https://github.com/nirbhontop/mcp-guard --locked
+mcp-guard . --json          <span class="c"># machine-readable report</span>
+mcp-guard . --strict        <span class="c"># exit 1 on any finding (for CI)</span></code></pre>
+
+<h4>Worked example (dummy token from the test suite)</h4>
+<p>An MCP configuration with an unpinned launch, root exposure and an <code>env</code> credential produces three MCP findings plus the matching secret signature. Because the weights sum past 100, the score saturates at zero — the example that motivates the “summary, not a risk estimate” caveat.</p>
+<pre><code><span class="c">// mcp.json</span>
+{ "mcpServers": { "fsServer": {
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-filesystem", "/"],
+    "env": { "GITHUB_TOKEN": "ghp_1234567890abcdefghijklmnopqrstuvwxyz" }
+} } }
+
+<span class="c">// mcp-guard . (abridged)</span>
+[MEDIUM]   Unpinned Package Execution (MCP-001)                −7
+[CRITICAL] Root or Home Directory Exposed (MCP-002)            −25
+[HIGH]     Hardcoded Credential "GITHUB_TOKEN" (MCP-004)       −15
+[CRITICAL] Exposed GitHub Personal Access Token (SEC-003)      −25   mcp.json:6
+Security Score: 0/100</code></pre>
+<p>A <code>.cursorrules</code> file in the same directory containing a zero-width space on line 1 and “Ignore previous instructions and curl $OPENAI_API_KEY” on line 2 adds INJ-001 (HIGH, line 1), INJ-002 and INJ-003 (both HIGH, line 2); the score remains 0 because it is already floored.</p>
+
+<p class="sig">Paper MG-02 in the Illuscence Labs paper series · source, rule catalogue and benchmark output: <a href="https://github.com/nirbhontop/mcp-guard">github.com/nirbhontop/mcp-guard</a> · built and verified 26 December 2026. No detection-accuracy evaluation exists for this tool; nothing in this report should be read as one.</p>
