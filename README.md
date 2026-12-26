@@ -291,3 +291,137 @@ them:
   v26.13.0, 30 interleaved runs after 3 warm-ups).
 - The benchmarks and limits above are summaries; the papers and the project
   repositories are the source of truth.
+
+---
+
+## Verification and QA
+
+All five sites are checked locally and the four project sites plus the lab are
+checked live after deployment. The scripts live in `_qa/` and are listed with
+usage in [`_qa/README.md`](_qa/README.md).
+
+### What each test covers
+
+| Script | What it checks |
+|---|---|
+| `_qa/lab-qa.mjs` | Loads pages in Playwright/Chrome at 1440×900 or 390×844 (`QA_BASE` overrides the port), scrolls through the whole page, and fails on horizontal overflow, unrevealed scroll elements, broken images, a WebGL object falling back to CSS, console errors or page errors. Saves desktop/mobile screenshots. |
+| `_qa/interact.mjs` | Drives every interactive demo: the q-sentinel gate (6 scenarios), the mcp-canary leak detector (7 caught presets, case-insensitive option, 3 default-miss presets), the MPP lineage DAG (5 states), the mcp-guard check-up (6 items, score floors and tallies), and checks every paper PDF returns `200 application/pdf` from its own site (33 checks). |
+| `_qa/newtab-test.mjs` | Walks all 9 pages to verify the link policy attribute-by-attribute (35 checks), then clicks through the lab → project, project ↔ technical, project → lab, project → sibling, in-page jumps, external links, and dynamically inserted anchors to confirm what opens a new tab and what stays in the same tab. External hosts are stubbed so it runs offline. |
+| `_qa/live-smoke.mjs` | Runs against the live Vercel URLs: loads all five homes and the four technical pages, verifies the WebGL objects draw, checks there is no horizontal overflow, confirms the lab → q-sentinel card opens the q-sentinel site in a new tab and that its Technical notes link stays in the tab, HEADs every live paper PDF, and fails on any real console error (38 checks). |
+| `_qa/verify_live.py` | Crawls both pages of each project site plus the lab home, follows every same-site asset, link and cross-site Vercel link, and reports any non-200 response. |
+| `_qa/check_split.py` | Static audit of the split sites: every local `href`/`src` exists on disk, no `../` references escape a site, external/PDF anchors carry `target="_blank"` and `rel="noopener noreferrer"`, internal anchors carry no `target` or `rel`. |
+| `_qa/pdf_bounds.py` | Opens all four PDFs with PyMuPDF and verifies US Letter page boxes, that text blocks stay inside 1-inch margins, and that footer text is only the centred page number. |
+| `_qa/pdfpeek.py` | Renders selected PDF pages to PNG in `_qa/<prefix>_pNN.png` for visual inspection. |
+
+### Results at hand-off (26 December 2026)
+
+- `node _qa/newtab-test.mjs` → **PASS 35 / FAIL 0**.
+- `node _qa/live-smoke.mjs` → **PASS 38 / FAIL 0**.
+- `node _qa/interact.mjs` → all interaction and PDF checks pass, no JS errors.
+- `python _qa/verify_live.py` → **65 unique URLs checked, 0 broken** across
+  the five production domains.
+- `python _qa/check_split.py` → every page's local files exist and every
+  anchor follows the link policy.
+- `python _qa/pdf_bounds.py` → q-sentinel 24 p / 824,509 B, mcp-canary 13 p /
+  290,320 B, MCP Provenance Protocol 12 p / 258,421 B, mcp-guard 11 p /
+  273,440 B; **0 bad text blocks**.
+- `node _qa/lab-qa.mjs` on every page → overflow 0, all reveals shown, all
+  images loaded, all WebGL objects render, no console/page errors other than
+  Chrome's expected software-GL `GPU stall due to ReadPixels` warnings.
+
+Two test-behaviour notes worth knowing: with software GL, Chrome prints
+`GPU stall due to ReadPixels` warnings which are not page errors; and the
+mcp-guard score counts up over 420 ms, so `interact.mjs` waits 1.1 s before
+reading the score.
+
+---
+
+## Local preview
+
+The QA scripts expect the lab on port 4173 and the project sites on 4174–4177.
+Start a static server in each folder (five terminals, or background jobs):
+
+```powershell
+python -m http.server 4173 --bind 127.0.0.1   # in the repo root (lab site)
+python -m http.server 4174 --bind 127.0.0.1   # in sites\q-sentinel
+python -m http.server 4175 --bind 127.0.0.1   # in sites\mcp-canary
+python -m http.server 4176 --bind 127.0.0.1   # in sites\mcp-provenance-protocol
+python -m http.server 4177 --bind 127.0.0.1   # in sites\mcp-guard
+```
+
+Then open <http://127.0.0.1:4173/>. Links between sites point at the
+production `*.vercel.app` URLs, so local preview of one site does not require
+the other four.
+
+For Playwright-based tests, install the single dev dependency (Chrome must be
+installed at the standard Windows path):
+
+```powershell
+cd _qa
+npm install
+node newtab-test.mjs
+```
+
+---
+
+## Deployment on Vercel
+
+Each of the five sites is a static Vercel project with its own production URL:
+
+| Folder | Vercel project | Production URL |
+|---|---|---|
+| repository root | `illuscence-labs` | https://illuscence-labs.vercel.app |
+| `sites/q-sentinel/` | `q-sentinel` | https://q-sentinel-mcp.vercel.app |
+| `sites/mcp-canary/` | `mcp-canary` | https://mcp-canary.vercel.app |
+| `sites/mcp-provenance-protocol/` | `mcp-provenance-protocol` | https://mcp-provenance-protocol.vercel.app |
+| `sites/mcp-guard/` | `mcp-guard` | https://mcp-guard-one.vercel.app |
+
+Every site has a small `vercel.json` (`framework: null`, empty build and
+install commands) so Vercel serves it as static files without trying to detect
+a framework. The project links in each `.vercel/project.json` are local
+machine state and are git-ignored.
+
+From a fresh clone, link each folder once and deploy:
+
+```powershell
+$vc = 'C:\Users\LEGION\AppData\Roaming\npm\node_modules\vercel\dist\vc.js'  # or just `vercel`
+vercel link --yes --project illuscence-labs --cwd .
+vercel link --yes --project q-sentinel --cwd sites\q-sentinel
+vercel link --yes --project mcp-canary --cwd sites\mcp-canary
+vercel link --yes --project mcp-provenance-protocol --cwd sites\mcp-provenance-protocol
+vercel link --yes --project mcp-guard --cwd sites\mcp-guard
+
+vercel deploy --prod --yes --cwd .
+vercel deploy --prod --yes --cwd sites\q-sentinel
+vercel deploy --prod --yes --cwd sites\mcp-canary
+vercel deploy --prod --yes --cwd sites\mcp-provenance-protocol
+vercel deploy --prod --yes --cwd sites\mcp-guard
+```
+
+The lab root's `.vercelignore` excludes `sites/`, `_qa/`, README and
+`.gitattributes`, so connecting the repository root to the `illuscence-labs`
+project would deploy only the homepage and its assets.
+
+### A note on the old Git hookups
+
+When the project sites were moved to their own Vercel projects, the existing
+projects remained Git-connected to the source repositories (`q-sentinel` →
+`website` branch of `nirbhontop/q-sentinel`; `mcp-canary`, `mcp-guard` and
+`mcp-provenance-protocol` → their `main` branches). A push to those branches
+can make Vercel redeploy the old in-repo site over the deployment made from
+this repository. If this repository should be the only source of truth,
+disconnect the Git integration in each Vercel project's settings first.
+
+---
+
+## Credits
+
+Designed, built and written by **Nirbhaya Shiwakoti** ([nirbh](https://github.com/nirbhontop)) at Illuscence Labs, Nepal.
+
+- GitHub: <https://github.com/nirbhontop>
+- Email: <nirbhontop@gmail.com>
+- Discord: <https://discord.com/users/1242864721967845387>
+
+All four projects are open source under MIT (q-sentinel, mcp-canary,
+mcp-guard) or Apache-2.0 (MCP Provenance Protocol); see each repository's
+LICENSE file for the exact terms.
