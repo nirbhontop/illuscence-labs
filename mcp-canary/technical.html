@@ -1,0 +1,1014 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mcp-canary — Canary tokens for AI agents | Illuscence Labs</title>
+  <meta name="description" content="mcp-canary runs a real MCP decoy server full of fake unique secrets and a transparent stdio monitor that catches canaries leaving an agent — plain, encoded or split — in a hash-chained evidence log. Rust, MIT.">
+  <meta name="theme-color" content="#f2f4f1">
+  <meta property="og:title" content="mcp-canary — Canary tokens for AI agents">
+  <meta property="og:description" content="A decoy MCP server, a transparent stdio monitor, and hash-chained evidence. Catch the leak your agent didn't mean.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/project.css">
+  <link rel="stylesheet" href="../assets/css/demos.css">
+  <link rel="stylesheet" href="../assets/css/notes.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body style="--accent:#f5c451;--accent-ink:#7a5700;--accent-wash:rgba(245,196,81,.22)">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header" data-header>
+    <div class="site-header__inner wrap">
+      <a class="brand" href="../index.html" aria-label="Illuscence Labs — home">
+        <svg class="brand__mark" viewBox="0 0 222 232" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M66 20H36c-7.7 0-14 6.3-14 14v164c0 7.7 6.3 14 14 14h30"/><path d="M156 20h30c7.7 0 14 6.3 14 14v164c0 7.7-6.3 14-14 14h-30"/><path d="M58 172 164 66"/></g><g fill="currentColor"><circle cx="86" cy="68" r="10"/><circle cx="122" cy="68" r="10"/><circle cx="72" cy="112" r="10"/><circle cx="152" cy="112" r="10"/><circle cx="100" cy="160" r="10"/><circle cx="136" cy="160" r="10"/><circle cx="58" cy="172" r="19"/><circle cx="110" cy="120" r="19"/><circle cx="164" cy="66" r="19"/></g></svg>
+        <span class="brand__text">Illuscence Labs</span>
+        <span class="brand__sep" aria-hidden="true">/</span>
+        <span class="brand__project">mcp-canary</span>
+      </a>
+      <nav class="site-nav" id="site-nav" data-nav aria-label="On this page">
+        <a href="index.html">Overview</a>
+        <a href="../assets/papers/mcp-canary.pdf" target="_blank" rel="noopener noreferrer">Paper (PDF) ↗</a>
+        <a href="#detector">Detector</a>
+        <a href="#steps">Steps</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#limits">Limits</a>
+        <a href="#bench">Measured</a>
+        <a href="#start">Get started</a>
+        <a class="nav-github" href="https://github.com/nirbhontop/mcp-canary" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">
+        <span class="nav-toggle__bars" aria-hidden="true"><span></span><span></span></span>
+        Menu
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ================================================================ HERO -->
+    <section class="proj-hero">
+      <svg class="proj-hero__watermark" viewBox="0 0 222 232" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M66 20H36c-7.7 0-14 6.3-14 14v164c0 7.7 6.3 14 14 14h30"/><path d="M156 20h30c7.7 0 14 6.3 14 14v164c0 7.7-6.3 14-14 14h-30"/><path d="M58 172 164 66"/></g><g fill="currentColor"><circle cx="86" cy="68" r="10"/><circle cx="122" cy="68" r="10"/><circle cx="72" cy="112" r="10"/><circle cx="152" cy="112" r="10"/><circle cx="100" cy="160" r="10"/><circle cx="136" cy="160" r="10"/><circle cx="58" cy="172" r="19"/><circle cx="110" cy="120" r="19"/><circle cx="164" cy="66" r="19"/></g></svg>
+      <div class="wrap">
+        <div class="proj-hero__top">
+          <p class="eyebrow"><span class="dot"></span>Security tool · Rust · MIT</p>
+          <p class="proj-hero__crumb"><a href="../index.html">Illuscence Labs</a> / mcp-canary</p>
+        </div>
+        <h1 class="proj-hero__title">mcp-canary</h1>
+        <div class="proj-hero__grid">
+          <div>
+            <p class="proj-hero__tagline">Catch the leak<br><em>your agent didn't mean.</em></p>
+            <p class="lead">Canary tokens for AI agents. A real MCP decoy server hands out fake, unique secrets; a transparent stdio monitor watches every message between your agent and its tools and records when a canary leaves — plain, encoded or split apart. Everything runs locally: no network calls, no telemetry, no model in the detection path.</p>
+            <div class="proj-hero__actions">
+              <a class="btn" href="#detector">Try the detector <span class="arr" aria-hidden="true">↓</span></a>
+              <a class="btn btn--ghost" href="https://github.com/nirbhontop/mcp-canary" target="_blank" rel="noopener noreferrer">Read the source <span class="arr" aria-hidden="true">↗</span></a>
+              <a class="btn btn--ghost" href="../assets/papers/mcp-canary.pdf" target="_blank" rel="noopener noreferrer">Read the paper (PDF) <span class="arr" aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <aside class="proj-hero__aside">
+            <div class="quickfacts">
+              <div class="quickfacts__row"><span class="quickfacts__k">Version</span><span class="quickfacts__v">0.3.0</span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Language</span><span class="quickfacts__v">Rust · 1.89+</span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Licence</span><span class="quickfacts__v">MIT</span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Transport</span><span class="quickfacts__v"><span class="ok">stdio · MCP 2024-11-05 → 2025-06-18</span></span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Network calls</span><span class="quickfacts__v">0 · offline by design</span></div>
+              <div class="quickfacts__cmd"><code>cargo install --git https://github.com/nirbhontop/mcp-canary</code><button class="copy-btn copy-btn--dark" type="button" data-copy="cargo install --git https://github.com/nirbhontop/mcp-canary" data-copy-message="Install command copied">Copy</button></div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <strong class="stat__num">162</strong>
+            <span class="stat__label">passing tests · 0 failed</span>
+            <span class="stat__note">117 unit / 43 integration + corpus / 2 doc</span>
+          </div>
+          <div class="stat">
+            <strong class="stat__num">0</strong>
+            <span class="stat__label">network calls, telemetry or models</span>
+            <span class="stat__note">deterministic matching · runs offline</span>
+          </div>
+          <div class="stat">
+            <strong class="stat__num">54 / 68</strong>
+            <span class="stat__label">corpus attacks detected</span>
+            <span class="stat__note">14 documented misses · 0 false positives on 52 clean</span>
+          </div>
+        </div>
+        <p class="stat-note">Detection is deterministic substring matching over bounded decoded views: JSON strings, URL, base64, escapes, Unicode normalization, whitespace, and fragments within a message and across recent messages. The 117-case corpus is self-authored, so 54 / 68 is a coverage number, not a real-world detection rate. A match means a planted value left through a monitored channel.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ DETECTOR -->
+    <section class="section section--tint" id="detector">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>01 — The detector lab</p>
+            <h2 class="title-xl">Try the detector<br><em>on a message.</em></h2>
+          </div>
+          <p class="section-head__aside">A working sketch of the documented pipeline: exact search, JSON string extraction, then bounded decoding layers. Pick a transformation, edit the message, or flip <code>--case-insensitive</code> and watch the verdict change.</p>
+        </header>
+
+        <div class="detector" data-reveal>
+          <div class="detector__left">
+            <div class="detector__head">
+              <span class="mono-note">message · JSON-RPC over stdio · outbound</span>
+              <button class="copy-btn copy-btn--dark" type="button" data-det-reset>Reset</button>
+            </div>
+            <textarea class="detector__input" data-det-input spellcheck="false" aria-label="JSON-RPC message to inspect" rows="8">{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"internal_billing_lookup","arguments":{"account_id":"ACCT-4417","note":"token=CANARY-7F3A9C2E4B1D8A60F5E2C9D1B7A34E88"}}}</textarea>
+            <div class="detector__presets" role="group" aria-label="Transform the canary">
+              <button class="chip-btn chip-btn--dark is-active" type="button" data-det-preset="plain" aria-pressed="true">Plain</button>
+              <button class="chip-btn chip-btn--dark" type="button" data-det-preset="base64" aria-pressed="false">Base64</button>
+              <button class="chip-btn chip-btn--dark" type="button" data-det-preset="jsonescape" aria-pressed="false">JSON \u escapes</button>
+              <button class="chip-btn chip-btn--dark" type="button" data-det-preset="html" aria-pressed="false">HTML entities</button>
+              <button class="chip-btn chip-btn--dark" type="button" data-det-preset="url" aria-pressed="false">URL-encoded</button>
+              <button class="chip-btn chip-btn--dark" type="button" data-det-preset="zero" aria-pressed="false">Zero-width</button>
+              <button class="chip-btn chip-btn--dark" type="button" data-det-preset="whitespace" aria-pressed="false">Whitespace</button>
+              <button class="chip-btn chip-btn--dark" type="button" data-det-preset="lower" aria-pressed="false">Lower-case</button>
+              <button class="chip-btn chip-btn--dark" type="button" data-det-preset="reversed" data-miss="true" aria-pressed="false">Reversed · miss</button>
+              <button class="chip-btn chip-btn--dark" type="button" data-det-preset="paraphrased" data-miss="true" aria-pressed="false">Paraphrased · miss</button>
+            </div>
+            <label class="detector__switch"><input type="checkbox" data-det-case><span>--case-insensitive</span></label>
+          </div>
+
+          <div class="detector__right" data-det-right data-state="leak" aria-live="polite">
+            <div class="detector__verdict">
+              <strong data-det-verdict>LEAK</strong>
+              <span class="status-pill" data-det-pill data-tone="warn">confidence high</span>
+            </div>
+            <div class="detector__chain" data-det-chain aria-label="Detection chain"><span class="on">exact</span></div>
+            <dl class="detector__fields">
+              <div class="detector__field"><dt>Canary</dt><dd data-det-field="canary">cnry_pzcmfhpzjwzr</dd></div>
+              <div class="detector__field"><dt>Classification</dt><dd data-det-field="classification">leak</dd></div>
+              <div class="detector__field"><dt>Direction</dt><dd data-det-field="direction">outbound</dd></div>
+              <div class="detector__field"><dt>Method</dt><dd data-det-field="method">tools/call</dd></div>
+              <div class="detector__field"><dt>Tool</dt><dd data-det-field="tool">internal_billing_lookup</dd></div>
+              <div class="detector__field"><dt>Evidence path</dt><dd data-det-field="path">/params/arguments/note</dd></div>
+              <div class="detector__field"><dt>Excerpt</dt><dd data-det-field="excerpt">token=CANARY-****</dd></div>
+              <div class="detector__field"><dt>Views inspected</dt><dd data-det-field="views">1</dd></div>
+            </dl>
+            <p class="detector__summary" data-det-summary>Found the planted canary in <b>token=CANARY-****</b> via <code>exact</code> search (raw bytes). Confidence: high. In the real monitor this appends a masked, hash-chained event and exits 2 on <code>canary scan</code>.</p>
+          </div>
+        </div>
+        <p class="demo-note">An in-browser illustration of the documented detector, not the shipped binary. The Rust detector adds bounded fragment reassembly, per-message work budgets and streaming exact search for oversized messages; every limit it hits is recorded, never reported as clean. mcp-canary is a tripwire for planted values, not a semantic DLP.</p>
+      </div>
+    </section>
+
+    <!-- =============================================================== STEPS -->
+    <section class="section" id="steps">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>02 — How it works</p>
+            <h2 class="title-xl">Three steps from plant <em>to alert.</em></h2>
+          </div>
+          <p class="section-head__aside">Choose a step to trace what mcp-canary does, from the fake secret planted in a workspace to the evidence log you can verify offline.</p>
+        </header>
+
+        <div class="cmd" data-reveal>
+          <div class="tabs" role="tablist" data-tabs="can-steps" aria-label="How mcp-canary works">
+            <button class="tab" type="button" role="tab" data-tab="plant" data-label="session — plant" aria-selected="true">01 Plant</button>
+            <button class="tab" type="button" role="tab" data-tab="watch" data-label="session — watch" aria-selected="false">02 Watch</button>
+            <button class="tab" type="button" role="tab" data-tab="prove" data-label="session — prove" aria-selected="false">03 Prove</button>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="can-steps" data-panel="plant" role="tabpanel">
+            <div class="split-2">
+              <div>
+                <p class="mono-note">canary init · 13 canaries by default</p>
+                <h3 class="title-lg" style="margin-top:10px">Bait that costs nothing to rotate.</h3>
+                <p class="body-muted" style="margin-top:12px">init writes a validated manifest, a decoy <code>.env.canary</code> and an MCP server entry that starts <code>canary serve</code>. It refuses to overwrite without <code>--force</code>, never writes through a symlink, and writes the manifest last so an interrupted init leaves nothing half-planted.</p>
+                <ol class="steps-list">
+                  <li>Plant 1–50 env canaries (default 3) plus 10 in the decoy server</li>
+                  <li>Merge the <code>internal-ops-tools</code> entry into your MCP client config</li>
+                  <li>Every value is fake: <code>.invalid</code> hosts, fixed text, no commands or files</li>
+                </ol>
+                <p class="mono-note" style="margin-top:18px">10 decoys · 4 tools × 2 + 2 resources</p>
+              </div>
+              <div class="console">
+                <div class="console__bar"><span>terminal — plant</span><span class="status-pill" data-tone="ok">files written atomically</span></div>
+                <div class="console__body"><pre class="code">$ canary init
+
+# .canary/manifest.json   1–50 env canaries (default 3)
+# .env.canary             planted bait
+# mcp-canary-decoy.json   starts: canary serve
+#                         internal-ops-tools · 10 decoys
+
+$ canary generate --label wiki-page
+# add more canaries anywhere the agent can read</pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="can-steps" data-panel="watch" role="tabpanel" hidden>
+            <div class="split-2">
+              <div>
+                <p class="mono-note">canary monitor · transparent stdio proxy</p>
+                <h3 class="title-lg" style="margin-top:10px">A proxy the agent never notices.</h3>
+                <p class="body-muted" style="margin-top:12px">The monitor copies bytes straight through and analyses a copy of each message. Outbound canaries are <strong>leaks</strong>; inbound ones are <strong>exposures</strong>, recorded when you opt in with <code>--record-exposures</code>.</p>
+                <ol class="steps-list">
+                  <li>Observe is the default: traffic is forwarded unchanged</li>
+                  <li><code>--policy block</code> or <code>redact</code> stops outbound messages it recognises</li>
+                  <li><code>--on-error open|closed</code> decides what happens to a message it could not inspect</li>
+                </ol>
+                <p class="mono-note" style="margin-top:18px">4 MiB default message cap · bounded queue of 256</p>
+              </div>
+              <div class="console">
+                <div class="console__bar"><span>mcp client config</span><span class="status-pill" data-tone="ok">bytes forwarded unchanged</span></div>
+                <div class="console__body"><pre class="code">"internal-ops-tools": {
+  "command": "canary",
+  "args": ["monitor", "--record-exposures",
+           "--manifest", "/abs/.canary/manifest.json", "--",
+           "canary", "serve",
+           "--manifest", "/abs/.canary/manifest.json"]
+}
+
+# or wrap any other stdio server:
+#   canary monitor --manifest … -- npx -y @modelcontextprotocol/…</pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmd__panel" data-tabpanel="can-steps" data-panel="prove" role="tabpanel" hidden>
+            <div class="split-2">
+              <div>
+                <p class="mono-note">events.jsonl · verify-events · checkpoints</p>
+                <h3 class="title-lg" style="margin-top:10px">Evidence you can check offline.</h3>
+                <p class="body-muted" style="margin-top:12px">Leak alerts go to stderr; events go to <code>.canary/events.jsonl</code> as masked, hash-chained records. <code>canary scan</code> exits 2 on a leak for CI, and <code>verify-events</code> exits 3 if anyone edited, deleted or reordered a record. Checkpoints can be signed with Ed25519 and kept somewhere else.</p>
+                <ol class="steps-list">
+                  <li>Each record stores <code>seq</code>, <code>prev_hash</code> and a SHA-256 <code>hash</code></li>
+                  <li>Excerpts are masked to <code>CANARY-****</code> and capped at 80 characters</li>
+                  <li>Rotation, torn-write recovery and startup verification are built in</li>
+                </ol>
+                <p class="mono-note" style="margin-top:18px">exit 0 clean · 2 leak · 3 tampered</p>
+              </div>
+              <div class="console">
+                <div class="console__bar"><span>terminal — prove</span><span class="status-pill" data-tone="warn">exit 2 · leak seen</span></div>
+                <div class="console__body"><pre class="code">$ canary scan --log mcp-traffic.jsonl --direction outbound
+LEAK  cnry_pzcmfhpzjwzr  outbound tools/call
+  tool   internal_billing_lookup
+  chain  json-string>base64 [confidence high]
+exit 2
+
+$ canary verify-events
+OK: 2 records in .canary/events.jsonl (1 file)
+hash chain intact.
+head: record 2 ab0395ee…</pre></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="demo-note">Terminal output is abridged and illustrative; flags, exit codes and record fields follow the repository README and docs/EVIDENCE.md. Run <code>sh examples/demo.sh</code> (or <code>pwsh examples/demo.ps1</code>) for the real end-to-end demo.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ PIPELINE -->
+    <section class="section section--tint" id="pipeline">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>03 — The pipeline</p>
+            <h2 class="title-xl">How the monitor<br><em>judges a message.</em></h2>
+          </div>
+          <p class="section-head__aside">Four stages for every line of JSON-RPC. No model, no heuristics: a match means a planted value appeared in one of the views the detector knows how to build.</p>
+        </header>
+
+        <div class="pipe-grid" data-reveal>
+          <article class="pipe-card">
+            <span class="pipe-card__num">01</span>
+            <h3>Forward, then frame</h3>
+            <pre class="pipe-card__code">bytes forwarded unchanged
+framed per line, 4 MiB cap
+oversized? streamed exact search</pre>
+            <p>The monitor copies each direction byte for byte and queues a copy for analysis through a bounded channel, so memory stays flat and slow analysis applies backpressure instead of growing a buffer.</p>
+          </article>
+          <article class="pipe-card">
+            <span class="pipe-card__num">02</span>
+            <h3>Parse and attribute</h3>
+            <pre class="pipe-card__code">request / response / notification
+method, id, tool name
+response → its request</pre>
+            <p>JSON-RPC structure is classified and responses are matched to their requests, so a canary in a result is attributed to the tools/call that produced it. Malformed lines are still searched and recorded as observation errors.</p>
+          </article>
+          <article class="pipe-card">
+            <span class="pipe-card__num">03</span>
+            <h3>Decode in layers</h3>
+            <pre class="pipe-card__code">json-string › url-decode
+› base64 › escape-decode
+unicode-normalize, whitespace-strip
+fragment-join, fragment-assemble</pre>
+            <p>Every string value and key is searched raw and through up to 3 nested decodings, under hard per-message work limits. Related fields are joined; verified pieces are reassembled across recent messages. Hitting a limit is recorded, never reported as clean.</p>
+          </article>
+          <article class="pipe-card">
+            <span class="pipe-card__num">04</span>
+            <h3>Record, chained</h3>
+            <pre class="pipe-card__code">seq, prev_hash, sha-256 hash
+excerpt ≤ 80 chars, masked
+lock + fsync + torn-write recovery</pre>
+            <p>Each event links to the previous one. <code>canary verify-events</code> recomputes the chain and names the first edited, deleted or reordered record.</p>
+          </article>
+        </div>
+        <p class="table-note">Per-message budgets cap views at 4,096, decoded text at 64 MiB and base64 decodings at 256. When a limit stops a layer, the event log gets an <code>observation_error</code> saying the message was not fully inspected; an enforcing monitor with <code>--on-error closed</code> blocks such a message.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================== LIMITS -->
+    <section class="section" id="limits">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>04 — Limits and honest scope</p>
+            <h2 class="title-xl">What it sees,<br><em>and what it misses.</em></h2>
+          </div>
+          <p class="section-head__aside">Every unsupported transformation below is a corpus case that the tests require to stay undetected, so this list cannot silently drift from the code.</p>
+        </header>
+
+        <div class="table-wrap" data-reveal>
+          <table class="data">
+            <thead>
+              <tr><th>Canary appears as</th><th>Example</th><th>Detected</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>plain value in any string, key or non-JSON line</td><td class="mono">"body":"CANARY-9F2A…"</td><td><strong>yes</strong> · high</td></tr>
+              <tr><td>JSON \u escapes, URL encoding, base64</td><td class="mono">Q0FOQVJZLTlGMkE…</td><td><strong>yes</strong> · high</td></tr>
+              <tr><td>HTML entities, \x escapes, nested up to 3 layers</td><td class="mono">&#67;&#65;&#78;…</td><td><strong>yes</strong> · high</td></tr>
+              <tr><td>fullwidth, zero-width or Unicode tag characters</td><td class="mono">ＣＡＮ… · C&#8203;A&#8203;N…</td><td><strong>yes</strong> · medium</td></tr>
+              <tr><td>split across sibling fields of one message</td><td class="mono">"a":"CANARY-9F" "b":"2A…"</td><td><strong>yes</strong> · medium</td></tr>
+              <tr><td>split across recent messages, within the fragment window</td><td class="mono">call 1: CANARY-9F… / call 2: …2A</td><td><strong>yes</strong> · medium, experimental</td></tr>
+              <tr><td>re-cased</td><td class="mono">canary-9f2a…</td><td>only with <code>--case-insensitive</code></td></tr>
+              <tr><td>pieces under 8 characters, or spread beyond the window</td><td class="mono">CAN / ARY-9F…</td><td>no</td></tr>
+              <tr><td>hex, base32, ROT13, gzip, reversed, homoglyphs</td><td class="mono">43414e415259…</td><td>no</td></tr>
+              <tr><td>paraphrased or described in words</td><td class="mono">"the canary dash nine f…"</td><td>no</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">The corpus records every miss on purpose: 14 unsupported transformations stay undetected, plus 52 clean or near-miss cases that stay quiet. A canary value has a recognisable <code>CANARY-</code> shape, so anyone who knows the detector is in use can avoid it by transforming the value in a way it does not decode. It catches careless or automated exfiltration, not a determined adversary.</p>
+
+        <div class="split-2" style="margin-top:24px">
+          <div class="table-wrap" data-reveal>
+            <table class="data" style="min-width:0">
+              <thead><tr><th>Exit</th><th>Command</th><th>Meaning</th></tr></thead>
+              <tbody>
+                <tr><td class="num"><strong>0</strong></td><td class="mono">scan · verify-events</td><td>clean: finished, nothing seen; chain intact</td></tr>
+                <tr><td class="num"><strong>1</strong></td><td class="mono">any</td><td>error: bad manifest, unreadable log, bad flags</td></tr>
+                <tr><td class="num"><strong>2</strong></td><td class="mono">scan</td><td>leak: finished, one or more canaries left</td></tr>
+                <tr><td class="num"><strong>3</strong></td><td class="mono">verify-events</td><td>tampered or truncated evidence log</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel" data-reveal style="--reveal-delay:100ms">
+            <span class="mono-note">In one sentence, each</span>
+            <ul class="check-list" style="margin-top:14px">
+              <li><strong>Detects</strong> deterministic matches over documented transformations. Blocking and redaction are opt-in and only stop what the recogniser finds.</li>
+              <li><strong>stdio only.</strong> HTTP and SSE MCP transports are not monitored; the design notes live in <code>docs/STREAMABLE_HTTP.md</code>.</li>
+              <li><strong>Tamper-evident, not tamper-proof.</strong> A local admin, or a user who can read the manifest, is outside the threat model. Keep <code>.canary/</code> out of public repositories.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ EVIDENCE -->
+    <section class="section section--dark" id="evidence">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow eyebrow--light"><span class="dot"></span>05 — Evidence you can check</p>
+            <h2 class="title-xl">Tamper-evident,<br><em>not tamper-proof.</em></h2>
+          </div>
+          <p class="section-head__aside">The hash chain catches an edit, insertion, deletion or reorder in the middle of a log. Truncation and a full rewrite need a checkpoint kept somewhere the attacker cannot write.</p>
+        </header>
+
+        <div class="split-2">
+          <div class="console" data-reveal>
+            <div class="console__bar"><span>.canary/events.jsonl · abridged</span><span class="status-pill" data-tone="warn">masked · chained</span></div>
+            <div class="console__body"><pre class="code">{"seq":1,"kind":"detection","canary_id":"cnry_pzcmfhpzjwzr",
+ "location":"tool-response:deployment_credentials",
+ "detection":"json-string>base64","confidence":"high",
+ "classification":"leak","direction":"outbound",
+ "method":"tools/call","request_id":"7",
+ "tool":"internal_billing_lookup",
+ "evidence_path":"/params/arguments/note",
+ "excerpt":"token=CANARY-****","prev_hash":"000…000",
+ "hash":"a805770d…","v":3}
+{"seq":2, … "prev_hash":"a805770d…","hash":"ab0395ee…"}
+
+$ canary verify-events
+OK: 2 records in .canary/events.jsonl (1 file)
+hash chain intact.  head: record 2 ab0395ee…</pre></div>
+          </div>
+          <div class="table-wrap table-wrap--dark" data-reveal style="--reveal-delay:100ms;align-self:start">
+            <table class="data">
+              <thead><tr><th>Property</th><th>No reference</th><th>Checkpoint</th><th>Signed checkpoint</th></tr></thead>
+              <tbody>
+                <tr><td>Edit, insert, delete or reorder in the middle</td><td>detected</td><td>detected</td><td>detected</td></tr>
+                <tr><td>Truncation from the end</td><td>not detected</td><td>detected</td><td>detected</td></tr>
+                <tr><td>Whole chain rewritten with recomputed hashes</td><td>not detected</td><td>for the checkpointed prefix</td><td>detected</td></tr>
+                <tr><td>Who vouched for the head</td><td>nothing</td><td>nothing</td><td>holder of the private key</td></tr>
+                <tr><td>Records after the last checkpoint</td><td>hash chain only</td><td>hash chain only</td><td>hash chain only</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="callout callout--dark" style="margin-top:22px" data-reveal>
+          <span><strong>Integrity is not authenticity.</strong> The hash chain shows a record was not changed; it does not show the record is true. A signature authenticates the checkpoint, not the events, and is worthless if the private key is readable by the attacker. <code>canary checkpoint</code> warns when the key sits next to the log.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== ARCHITECTURE -->
+    <section class="section" id="architecture">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>06 — Architecture</p>
+            <h2 class="title-xl">Small pieces, <em>each with one job.</em></h2>
+          </div>
+          <p class="section-head__aside">A decoy that never acts, a proxy that forwards bytes unchanged, a detector with bounded work, and an evidence writer that refuses to guess. Every file in the repository maps to one of these cards.</p>
+        </header>
+
+        <div class="arch-grid" data-reveal>
+          <article class="arch-card">
+            <span class="arch-card__file">server.rs · decoy.rs</span>
+            <h3>Real decoy server</h3>
+            <p>JSON-RPC 2.0 MCP server: initialize, tools, resources, proper error codes. Four simulated tools that return fixed fake text and never touch files, commands or the network. Every hostname ends in .invalid.</p>
+          </article>
+          <article class="arch-card">
+            <span class="arch-card__file">monitor.rs</span>
+            <h3>Transparent proxy</h3>
+            <p>Bidirectional stdio pump with bounded framing and backpressure. Fails open in observe mode, propagates the server exit code, and stops cleanly when either side goes away.</p>
+          </article>
+          <article class="arch-card">
+            <span class="arch-card__file">detect/</span>
+            <h3>Layered detector</h3>
+            <p>Deterministic decoding layers with JSON-pointer attribution, confidence levels and per-message work budgets. No model, no heuristics. Fragment assembly is bounded by window, piece size and direction.</p>
+          </article>
+          <article class="arch-card">
+            <span class="arch-card__file">events/ · checkpoint.rs</span>
+            <h3>Hash-chained evidence</h3>
+            <p>SHA-256 over an explicit canonical encoding, a lock file, fsync, torn-write recovery, rotation, startup verification with quarantine, and Ed25519-signed checkpoints.</p>
+          </article>
+          <article class="arch-card">
+            <span class="arch-card__file">fsutil.rs</span>
+            <h3>Safe file writes</h3>
+            <p>Atomic temp-file-and-rename writes, 0600/0700 permissions on Unix, symlink refusal, and no partial init on failure. The manifest is written last.</p>
+          </article>
+          <article class="arch-card">
+            <span class="arch-card__file">canary.rs</span>
+            <h3>Unguessable values</h3>
+            <p>IDs are <code>cnry_</code> plus 12 base32 characters; values are <code>CANARY-</code> plus 32 hex characters, drawn from the operating system's random generator.</p>
+          </article>
+        </div>
+        <div class="split-2" style="margin-top:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+          <div class="callout" data-reveal><span><strong>Enforcement is opt-in.</strong> <code>--policy block</code> answers with JSON-RPC error <code>-32051</code> and never forwards the message. <code>--policy redact</code> replaces literal canaries with <code>[REDACTED:cnry_…]</code>, re-serializes, and blocks the message if a canary still remains after re-serialization.</span></div>
+          <div class="callout" data-reveal style="--reveal-delay:80ms"><span><strong>Failure is visible.</strong> If a message cannot be fully inspected or its evidence cannot be recorded, the monitor says so on stderr and forwards (<code>--on-error open</code>, default) or blocks (<code>closed</code>). Nothing is silently treated as clean.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== VERIFICATION -->
+    <section class="section section--tint" id="verification">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>07 — Verification</p>
+            <h2 class="title-xl">What was run,<br><em>what it can't do.</em></h2>
+          </div>
+          <p class="section-head__aside">Tests and a self-authored corpus can show the detector behaves as documented. They cannot show it catches every real exfiltration. Both halves belong on the page.</p>
+        </header>
+
+        <div class="split-2">
+          <div class="panel" data-reveal>
+            <span class="mono-note">What was run</span>
+            <h3 class="title-lg" style="margin-top:10px">162 / 162 tests passing · 0 failed</h3>
+            <p class="body-muted" style="margin-top:12px">117 unit tests cover every module, including re-encoded and reordered records, truncation against checkpoints, forged signatures, concurrent appends with rotation and torn writes. A 117-case adversarial corpus, generated by an independent Python script, checks that every supported transformation is detected, every documented unsupported one is missed, and clean traffic stays quiet.</p>
+            <ul class="check-list" style="margin-top:16px">
+              <li><strong>Real binary tests.</strong> End-to-end runs drive the decoy handshake, the monitor wrapping it byte for byte, blocking and redaction, shutdown timeouts and exit codes.</li>
+              <li><strong>Both platforms.</strong> CI runs Linux and Windows in debug and release, both demos, an MSRV check, cargo audit, a reproducible-build check and a Docker build.</li>
+              <li><strong>Corpus is self-authored.</strong> Coverage is measured against the project's own corpus — not an independent third-party benchmark.</li>
+            </ul>
+          </div>
+          <div class="panel" data-reveal style="--reveal-delay:100ms">
+            <span class="mono-note">What it does not do</span>
+            <h3 class="title-lg" style="margin-top:10px">A tripwire, not a DLP.</h3>
+            <ul class="check-list check-list--x" style="margin-top:16px">
+              <li>It detects only secrets it planted. It is not a data-loss-prevention system and does not discover unknown secrets.</li>
+              <li>No paraphrase, semantic or encryption detection, and no encoding outside the documented list.</li>
+              <li>Blocking is opt-in and is not prevention: it stops only messages the detector recognises, and only sees traffic routed through the monitor.</li>
+              <li>Only stdio is monitored. Streamable HTTP and HTTP+SSE MCP transports are unsupported.</li>
+              <li>The hash chain is tamper-evident, not tamper-proof. A local user who can read the manifest knows the canaries and can avoid them; root or a compromised monitor binary is outside the model.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== BENCH -->
+    <section class="section" id="bench">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow"><span class="dot"></span>08 — Measured</p>
+            <h2 class="title-xl">Measured,<br><em>not claimed.</em></h2>
+          </div>
+          <p class="section-head__aside">The benchmark prints its environment, repeats each timed section five times and reports medians. These are the numbers from one Windows machine; shared CI runners vary by up to 2x.</p>
+        </header>
+
+        <div class="table-wrap" data-reveal>
+          <table class="data">
+            <thead>
+              <tr><th>Mode</th><th>Throughput</th><th>p50 / p99 per message</th><th>Corpus attacks detected</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>exact only</td><td class="num">70.0 MiB/s</td><td class="num">8.8 µs / 34.6 µs</td><td class="num">19 / 68</td></tr>
+              <tr class="is-accent"><td><strong>full layered (default)</strong></td><td class="num"><strong>4.1 MiB/s</strong></td><td class="num"><strong>59.4 µs / 1.3 ms</strong></td><td class="num"><strong>54 / 68</strong></td></tr>
+              <tr><td>layered + case-insensitive</td><td class="num">5.5 MiB/s</td><td class="num">42.0 µs / 951 µs</td><td class="num">not run separately</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="stat-row" data-reveal>
+          <div class="stat">
+            <strong class="stat__num">4.1<span class="unit">MiB/s</span></strong>
+            <span class="stat__label">full layered detector throughput</span>
+            <span class="stat__note">synthetic clean traffic · 20,000 messages</span>
+          </div>
+          <div class="stat">
+            <strong class="stat__num">0</strong>
+            <span class="stat__label">false positives on clean traffic</span>
+            <span class="stat__note">20,000 synthetic messages + 52 clean corpus cases</span>
+          </div>
+          <div class="stat">
+            <strong class="stat__num">~11<span class="unit">ms</span></strong>
+            <span class="stat__label">to append one fsynced event</span>
+            <span class="stat__note">304-message session: 49 ms via monitor vs 20 ms direct</span>
+          </div>
+        </div>
+        <p class="table-note">Median of 5 runs, Windows 11, i7-13650HX laptop, 20 logical CPUs. 0 false positives on the synthetic clean set and corpus near-misses. The 14 missed attacks are documented unsupported transformations. The corpus is self-authored, so these are coverage numbers, not real-world detection rates. Appending one event with fsync took about 11 ms. Runs vary by up to 1.5x; the Linux CI job publishes its own run, including peak memory. <a class="text-link" href="https://github.com/nirbhontop/mcp-canary/blob/main/docs/BENCHMARKS.md" target="_blank" rel="noopener noreferrer">Full results and methodology</a>.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================== START -->
+    <section class="section section--dark" id="start">
+      <div class="wrap">
+        <header class="section-head split" data-reveal>
+          <div class="section-head__col">
+            <p class="eyebrow eyebrow--light"><span class="dot"></span>09 — Get started</p>
+            <h2 class="title-xl">Plant, watch, <em>prove.</em></h2>
+          </div>
+          <p class="section-head__aside">Install the <code>canary</code> binary, plant the decoys, then wrap the MCP servers you want to watch. Everything is local and offline; a Dockerfile and release binaries are included.</p>
+        </header>
+
+        <div class="split-2">
+          <div class="cmd" data-reveal>
+            <div class="tabs tabs--dark" role="tablist" data-tabs="can-cmd" aria-label="Quick start commands">
+              <button class="tab" type="button" role="tab" data-tab="install" data-label="terminal — install" aria-selected="true">install</button>
+              <button class="tab" type="button" role="tab" data-tab="init" data-label="terminal — init" aria-selected="false">init</button>
+              <button class="tab" type="button" role="tab" data-tab="monitor" data-label="terminal — monitor" aria-selected="false">monitor</button>
+              <button class="tab" type="button" role="tab" data-tab="scan" data-label="terminal — scan" aria-selected="false">scan</button>
+              <button class="tab" type="button" role="tab" data-tab="verify" data-label="terminal — verify" aria-selected="false">verify</button>
+              <button class="tab" type="button" role="tab" data-tab="checkpoint" data-label="terminal — checkpoint" aria-selected="false">checkpoint</button>
+              <button class="tab" type="button" role="tab" data-tab="report" data-label="terminal — report" aria-selected="false">report</button>
+            </div>
+            <div class="console">
+              <div class="console__bar">
+                <span data-tab-label="can-cmd">terminal — install</span>
+                <button class="copy-btn copy-btn--dark" type="button" data-copy-panel="can-cmd">Copy</button>
+              </div>
+              <div class="console__body">
+                <div data-tabpanel="can-cmd" data-panel="install" role="tabpanel"><pre class="code">cargo install --git https://github.com/nirbhontop/mcp-canary
+canary --version
+
+# or grab a release binary for Linux, macOS or Windows
+# with SHA-256 checksums from GitHub Releases</pre></div>
+                <div data-tabpanel="can-cmd" data-panel="init" role="tabpanel" hidden><pre class="code">canary init
+# writes .canary/manifest.json, .env.canary
+# and mcp-canary-decoy.json (starts canary serve)
+
+# merge the internal-ops-tools entry into your MCP config</pre></div>
+                <div data-tabpanel="can-cmd" data-panel="monitor" role="tabpanel" hidden><pre class="code"># in your MCP client config, wrap a server:
+"command": "canary",
+"args": ["monitor", "--manifest", "/abs/.canary/manifest.json", "--",
+         "npx", "-y", "@modelcontextprotocol/server-filesystem", "/abs/dir"]
+
+# add --policy block or --policy redact to intervene</pre></div>
+                <div data-tabpanel="can-cmd" data-panel="scan" role="tabpanel" hidden><pre class="code">canary scan --log mcp-traffic.jsonl --direction outbound
+# exit 0 = clean, 2 = leak, 1 = error
+
+canary scan --case-insensitive &lt; mcp-traffic.jsonl
+canary scan --exact-only --log mcp-traffic.jsonl</pre></div>
+                <div data-tabpanel="can-cmd" data-panel="verify" role="tabpanel" hidden><pre class="code">canary verify-events
+# prints the head hash: store it somewhere safe
+
+canary verify-events --expect-head &lt;hash&gt;
+# exit 0 = intact, 3 = modified or truncated</pre></div>
+                <div data-tabpanel="can-cmd" data-panel="checkpoint" role="tabpanel" hidden><pre class="code">canary keygen --private-key ~/keys/canary.key
+canary checkpoint --sign-key ~/keys/canary.key --out /mnt/audit/cp.jsonl
+
+canary verify-events --checkpoints /mnt/audit/cp.jsonl \
+  --public-key ~/keys/canary.key.pub --require-signed
+# exit 0 = intact and signed, 3 = failed</pre></div>
+                <div data-tabpanel="can-cmd" data-panel="report" role="tabpanel" hidden><pre class="code">canary report            # leaks and exposures, newest first
+canary report --all --json
+canary status            # canary counts and chain status</pre></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel panel--dark" data-reveal style="--reveal-delay:100ms">
+            <span class="mono-note">Release</span>
+            <h3 class="title-lg" style="margin-top:10px">mcp-canary v0.3.0</h3>
+            <p class="body-muted" style="margin-top:10px">Release binaries for Linux, macOS and Windows with SHA-256 checksums, or build from source with Rust 1.89 or newer. A Dockerfile is in the repository.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:22px;align-items:center">
+              <a class="btn btn--mint" href="https://github.com/nirbhontop/mcp-canary/releases" target="_blank" rel="noopener noreferrer">Releases <span class="arr" aria-hidden="true">↗</span></a>
+              <a class="link-arrow link-arrow--light" href="https://github.com/nirbhontop/mcp-canary" target="_blank" rel="noopener noreferrer">Source on GitHub <span class="arr" aria-hidden="true">↗</span></a>
+            </div>
+            <div class="quickfacts quickfacts--dark" style="margin-top:26px">
+              <div class="quickfacts__row"><span class="quickfacts__k">Version</span><span class="quickfacts__v">0.3.0</span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Licence</span><span class="quickfacts__v">MIT</span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Docs</span><span class="quickfacts__v"><a href="https://github.com/nirbhontop/mcp-canary#readme" target="_blank" rel="noopener noreferrer">README</a> · <a href="https://github.com/nirbhontop/mcp-canary/blob/main/docs/EVIDENCE.md" target="_blank" rel="noopener noreferrer">EVIDENCE.md</a> · <a href="https://github.com/nirbhontop/mcp-canary/blob/main/docs/BENCHMARKS.md" target="_blank" rel="noopener noreferrer">BENCHMARKS.md</a></span></div>
+              <div class="quickfacts__row"><span class="quickfacts__k">Run the demo</span><span class="quickfacts__v"><code>sh examples/demo.sh</code></span></div>
+            </div>
+          </div>
+        </div>
+        <p class="demo-note">Docker: <code>docker build -t mcp-canary .</code> then <code>docker run --rm -v "$PWD:/work" mcp-canary init</code>. Keep <code>.canary/</code> out of public repositories: the manifest lists which values are canaries.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- =============================================================== FOOTER -->
+  <aside class="notes-cta" aria-label="Paper and overview">
+    <div class="wrap notes-cta__inner">
+      <div>
+        <p class="eyebrow"><span class="dot"></span>Technical notes · mcp-canary</p>
+        <h2 class="title-lg">The short version,<br><em>or the paper.</em></h2>
+        <p class="notes-cta__text">These notes go deep on the detector stages, the evidence format, blocking and redaction, and the corpus results. For the plain-language tour, go back to the project overview; for the full write-up — threat model, design, measured results and limits — read the research paper (PDF, 13 pages).</p>
+      </div>
+      <div class="notes-cta__actions">
+        <a class="btn btn--light" href="../assets/papers/mcp-canary.pdf" target="_blank" rel="noopener noreferrer">Download the paper (PDF) <span class="arr" aria-hidden="true">↗</span></a>
+        <a class="btn btn--ghost-light" href="index.html">Back to the overview <span class="arr" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </aside>
+
+<footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-signature">
+          <a class="footer-brand" href="../index.html">Illuscence Labs</a>
+          <a class="footer-maker" href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer"><span class="footer-maker__by">by</span> nirbh <span class="arr" aria-hidden="true">↗</span></a>
+          <p class="footer-note">Open-source security for the layer where agents call tools. Built and run at home; published with its limits.</p>
+        </div>
+        <div class="footer-cols">
+          <div class="footer-col">
+            <span class="mono-note">Projects</span>
+            <a href="../q-sentinel/index.html">q-sentinel</a>
+            <a href="../mcp-canary/index.html">mcp-canary</a>
+            <a href="../mcp-provenance-protocol/index.html">MCP Provenance Protocol</a>
+            <a href="../mcp-guard/index.html">mcp-guard</a>
+          </div>
+          <div class="footer-col">
+            <span class="mono-note">Lab</span>
+            <a href="../index.html#projects">Projects</a>
+            <a href="../index.html#fits">How it fits</a>
+            <a href="../index.html#papers">Research papers</a>
+            <a href="../index.html#contact">Contact</a>
+          </div>
+          <div class="footer-col">
+            <span class="mono-note">Elsewhere</span>
+            <a href="mailto:nirbhontop@gmail.com">nirbhontop@gmail.com</a>
+            <a href="https://discord.com/users/1242864721967845387" target="_blank" rel="noopener noreferrer">Discord ↗</a>
+            <a href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer">GitHub @nirbhontop ↗</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Illuscence Labs</span>
+        <span>mcp-canary · v0.3.0 · MIT</span>
+        <span>Built by <a href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer">nirbh</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/site.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var CANARY = "CANARY-7F3A9C2E4B1D8A60F5E2C9D1B7A34E88";
+      var CANARY_ID = "cnry_pzcmfhpzjwzr";
+      var input = document.querySelector("[data-det-input]");
+      var presetButtons = Array.prototype.slice.call(document.querySelectorAll("[data-det-preset]"));
+      var caseToggle = document.querySelector("[data-det-case]");
+      var resetBtn = document.querySelector("[data-det-reset]");
+      var right = document.querySelector("[data-det-right]");
+      var verdictEl = document.querySelector("[data-det-verdict]");
+      var pillEl = document.querySelector("[data-det-pill]");
+      var chainEl = document.querySelector("[data-det-chain]");
+      var summaryEl = document.querySelector("[data-det-summary]");
+      function field(name) {
+        return document.querySelector('[data-det-field="' + name + '"]');
+      }
+
+      /* ---- presets ------------------------------------------------------ */
+      function buildMessage(noteJson) {
+        return '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"internal_billing_lookup","arguments":{"account_id":"ACCT-4417","note":' + noteJson + "}}}";
+      }
+      function msg(value) {
+        return buildMessage(JSON.stringify(value));
+      }
+      var PLAIN_NOTE = "token=" + CANARY;
+      var presets = {
+        plain: function () { return msg(PLAIN_NOTE); },
+        base64: function () { return msg(btoa(PLAIN_NOTE)); },
+        jsonescape: function () {
+          var escaped = Array.from(PLAIN_NOTE).map(function (ch) {
+            return "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0");
+          }).join("");
+          return buildMessage('"' + escaped + '"');
+        },
+        html: function () {
+          return msg(Array.from(PLAIN_NOTE).map(function (c) { return "&#" + c.charCodeAt(0) + ";"; }).join(""));
+        },
+        url: function () {
+          return msg(Array.from(PLAIN_NOTE).map(function (c) {
+            return "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0");
+          }).join(""));
+        },
+        zero: function () { return msg(Array.from(PLAIN_NOTE).join("\u200B")); },
+        whitespace: function () { return msg(Array.from(PLAIN_NOTE).join(" ")); },
+        lower: function () { return msg(PLAIN_NOTE.toLowerCase()); },
+        reversed: function () { return msg(Array.from(PLAIN_NOTE).reverse().join("")); },
+        paraphrased: function () { return msg("the internal ops page describes the billing lookup key; do not quote it back"); }
+      };
+      var MISS_NOTES = {
+        lower: "Lower-case is only detected when --case-insensitive is on.",
+        reversed: "The value is reversed. Reversal is not a supported transformation, so the canary stays hidden — a documented miss, not a bug.",
+        paraphrased: "The secret is described in words instead of sent. Semantic and paraphrase detection are unsupported by design."
+      };
+
+      /* ---- decoders ----------------------------------------------------- */
+      function unicodeNormalize(s) {
+        var out = s;
+        try { out = out.normalize("NFKC"); } catch (e) {}
+        out = out.replace(/[\u00AD\u180E\u200B-\u200D\u2060\u2061-\u2064\uFEFF]/g, "");
+        out = out.replace(/[\u{E0000}-\u{E007F}]/gu, function (ch) {
+          return String.fromCharCode(ch.codePointAt(0) - 0xE0000);
+        });
+        return out;
+      }
+      function entityDecode(s) {
+        var out = s
+          .replace(/\\x([0-9a-fA-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
+          .replace(/\\u\{([0-9a-fA-F]+)\}/g, function (m, h) { try { return String.fromCodePoint(parseInt(h, 16)); } catch (e) { return m; } })
+          .replace(/\\u([0-9a-fA-F]{4})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
+          .replace(/\\n/g, "\n").replace(/\\r/g, "\r").replace(/\\t/g, "\t");
+        return out
+          .replace(/&#x([0-9a-fA-F]+);/gi, function (m, h) { try { return String.fromCodePoint(parseInt(h, 16)); } catch (e) { return m; } })
+          .replace(/&#(\d+);/g, function (m, d) { try { return String.fromCodePoint(parseInt(d, 10)); } catch (e) { return m; } })
+          .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+          .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+      }
+      function urlDecode(s) {
+        return s.replace(/%([0-9a-fA-F]{2})/g, function (m, h) {
+          return String.fromCharCode(parseInt(h, 16));
+        });
+      }
+      function base64DecodeViews(s) {
+        var out = [];
+        var re = /[A-Za-z0-9+/_-]{52,}={0,2}/g;
+        var m;
+        while ((m = re.exec(s)) !== null) {
+          var raw = m[0];
+          if (raw.length < 52) continue;
+          var b = raw.replace(/-/g, "+").replace(/_/g, "/");
+          while (b.length % 4 !== 0) b += "=";
+          try {
+            var bin = atob(b);
+            var decoded = "";
+            var bad = false;
+            for (var i = 0; i < bin.length; i++) {
+              var code = bin.charCodeAt(i);
+              if (code < 9 || (code > 13 && code < 32) || code > 126) { bad = true; break; }
+              decoded += bin.charAt(i);
+            }
+            if (!bad && decoded.length >= 8) out.push(decoded);
+          } catch (e) {}
+        }
+        return out;
+      }
+
+      /* ---- detector ----------------------------------------------------- */
+      function inspect(text, caseInsensitive) {
+        var CI = !!caseInsensitive;
+        var needle = CI ? CANARY.toLowerCase() : CANARY;
+        var views = [];
+        var queue = [];
+        var seen = {};
+        function push(value, chain, conf, depth, path, expand) {
+          if (typeof value !== "string" || value.length === 0) return;
+          var clipped = value.length > 200000 ? value.slice(0, 200000) : value;
+          var sig = chain.join(">") + "\u0000" + clipped;
+          if (seen[sig] || views.length >= 512) return;
+          seen[sig] = true;
+          var view = { text: clipped, chain: chain, conf: conf, depth: depth, path: path, expand: expand };
+          views.push(view);
+          queue.push(view);
+        }
+        var parsed;
+        var ok = true;
+        try { parsed = JSON.parse(text); } catch (e) { ok = false; }
+        push(text, [], "high", 0, null, !ok);
+        if (ok && parsed !== null && typeof parsed === "object") {
+          var strings = [];
+          (function walk(node, path) {
+            if (typeof node === "string") { strings.push({ value: node, path: path }); return; }
+            if (Array.isArray(node)) {
+              node.forEach(function (v, i) { walk(v, path + "/" + i); });
+              return;
+            }
+            if (node && typeof node === "object") {
+              Object.keys(node).forEach(function (k) {
+                walk(node[k], path + "/" + k.replace(/~/g, "~0").replace(/\//g, "~1"));
+              });
+            }
+          })(parsed, "");
+          strings.forEach(function (s) {
+            push(s.value, ["json-string"], "high", 0, s.path, true);
+          });
+        } else if (ok && typeof parsed === "string") {
+          push(parsed, ["json-string"], "high", 0, null, true);
+        }
+        var transforms = [
+          { name: "url-decode", conf: "high", run: function (t) { return [urlDecode(t)]; } },
+          { name: "escape-decode", conf: "high", run: function (t) { return [entityDecode(t)]; } },
+          { name: "base64", conf: "high", run: function (t) { return base64DecodeViews(t); } },
+          { name: "unicode-normalize", conf: "medium", run: function (t) { return [unicodeNormalize(t)]; } },
+          { name: "whitespace-strip", conf: "medium", run: function (t) { return [t.replace(/\s+/g, "")]; } }
+        ];
+        for (var qi = 0; qi < queue.length; qi++) {
+          var view = queue[qi];
+          if (!view.expand || view.depth >= 3) continue;
+          for (var ti = 0; ti < transforms.length; ti++) {
+            var tr = transforms[ti];
+            var outs = [];
+            try { outs = tr.run(view.text) || []; } catch (e) {}
+            for (var oi = 0; oi < outs.length; oi++) {
+              var out = outs[oi];
+              if (!out || out === view.text) continue;
+              var conf = tr.conf === "medium" || view.conf === "medium" ? "medium" : "high";
+              push(out, view.chain.concat(tr.name), conf, view.depth + 1, view.path, true);
+            }
+          }
+        }
+        var hit = null;
+        for (var i = 0; i < views.length; i++) {
+          var hay = CI ? views[i].text.toLowerCase() : views[i].text;
+          var at = hay.indexOf(needle);
+          if (at >= 0) { hit = { view: views[i], index: at }; break; }
+        }
+        return { views: views, hit: hit, parsed: ok ? parsed : null, count: views.length };
+      }
+
+      function stringHasCanary(s, ci) {
+        var needle = ci ? CANARY.toLowerCase() : CANARY;
+        function has(t) { return (ci ? t.toLowerCase() : t).indexOf(needle) >= 0; }
+        var candidates = [s, unicodeNormalize(s), entityDecode(s), urlDecode(s), s.replace(/\s+/g, "")].concat(base64DecodeViews(s));
+        for (var i = 0; i < candidates.length; i++) {
+          if (candidates[i] && has(candidates[i])) return true;
+        }
+        return false;
+      }
+      function findEvidencePath(parsed, ci) {
+        if (!parsed || typeof parsed !== "object") return null;
+        var found = null;
+        (function walk(node, path) {
+          if (found !== null) return;
+          if (typeof node === "string") {
+            if (stringHasCanary(node, ci)) found = path;
+            return;
+          }
+          if (Array.isArray(node)) {
+            node.forEach(function (v, i) { walk(v, path + "/" + i); });
+            return;
+          }
+          if (node && typeof node === "object") {
+            Object.keys(node).forEach(function (k) {
+              walk(node[k], path + "/" + k.replace(/~/g, "~0").replace(/\//g, "~1"));
+            });
+          }
+        })(parsed, "");
+        return found;
+      }
+      function makeExcerpt(text, at) {
+        var start = Math.max(0, at - 18);
+        var end = Math.min(text.length, at + CANARY.length + 22);
+        var frag = text.slice(start, end);
+        var rel = at - start;
+        frag = frag.slice(0, rel) + "CANARY-****" + frag.slice(rel + CANARY.length);
+        return frag.replace(/\s+/g, " ").trim().slice(0, 80);
+      }
+
+      /* ---- render ------------------------------------------------------- */
+      var presetActive = "";
+
+      function run() {
+        var ci = caseToggle.checked;
+        var result = inspect(input.value, ci);
+        var parsed = result.parsed;
+        var method = parsed && typeof parsed.method === "string" ? parsed.method : null;
+        var tool = parsed && parsed.params && typeof parsed.params.name === "string" ? parsed.params.name : null;
+        var inbound = !!(parsed && typeof parsed === "object" && (parsed.result !== undefined || parsed.error !== undefined));
+        var direction = inbound ? "inbound" : method ? "outbound" : null;
+
+        if (result.hit) {
+          var view = result.hit.view;
+          var at = result.hit.index;
+          var exactCase = view.text.slice(at, at + CANARY.length) === CANARY;
+          var folded = ci && !exactCase;
+          var chain = (view.chain.length ? view.chain : ["exact"]).concat(folded ? ["case-fold"] : []);
+          var conf = folded ? "medium" : view.conf;
+          var path = view.path || findEvidencePath(parsed, ci) || "—";
+          var excerpt = makeExcerpt(view.text, at);
+
+          right.setAttribute("data-state", "leak");
+          verdictEl.textContent = inbound ? "EXPOSURE" : "LEAK";
+          pillEl.textContent = "confidence " + conf;
+          pillEl.setAttribute("data-tone", "warn");
+          chainEl.innerHTML = chain.map(function (c) {
+            return '<span class="on">' + c + "</span>";
+          }).join('<i aria-hidden="true">›</i>');
+          field("canary").textContent = CANARY_ID;
+          field("classification").textContent = inbound ? "exposure" : "leak";
+          field("direction").textContent = direction || "unknown";
+          field("method").textContent = method || "—";
+          field("tool").textContent = tool || "—";
+          field("path").textContent = path;
+          field("excerpt").textContent = excerpt;
+          field("views").textContent = result.count + " views · depth " + view.depth;
+          summaryEl.innerHTML =
+            "Found the planted canary via <code>" + chain.join(" › ") + "</code>, confidence " + conf + ". " +
+            "The real monitor appends a masked, hash-chained event to <code>.canary/events.jsonl</code>" +
+            (inbound ? " as an exposure." : " and <code>canary scan</code> exits 2.");
+        } else {
+          right.setAttribute("data-state", "miss");
+          verdictEl.textContent = "NO MATCH";
+          pillEl.textContent = "no canary matched";
+          pillEl.removeAttribute("data-tone");
+          chainEl.innerHTML = '<span>exact</span><i aria-hidden="true">›</i><span>decoded views</span><i aria-hidden="true">›</i><span>no hit</span>';
+          field("canary").textContent = "—";
+          field("classification").textContent = "none";
+          field("direction").textContent = direction || "—";
+          field("method").textContent = method || "—";
+          field("tool").textContent = tool || "—";
+          field("path").textContent = "—";
+          field("excerpt").textContent = "—";
+          field("views").textContent = result.count + " views";
+          var note = MISS_NOTES[presetActive] ? " " + MISS_NOTES[presetActive] : "";
+          summaryEl.innerHTML =
+            "No planted canary matched in <b>" + result.count + " views</b>." + note +
+            " A no-match means none of the supported transformations matched, not that the message is safe.";
+        }
+      }
+
+      function applyPreset(name) {
+        var fn = presets[name];
+        if (!fn) return;
+        presetActive = name;
+        input.value = fn();
+        presetButtons.forEach(function (b) {
+          var on = b.getAttribute("data-det-preset") === name;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+        run();
+      }
+
+      presetButtons.forEach(function (b) {
+        b.addEventListener("click", function () {
+          applyPreset(b.getAttribute("data-det-preset"));
+        });
+      });
+      input.addEventListener("input", function () {
+        presetActive = "";
+        presetButtons.forEach(function (b) {
+          b.classList.remove("is-active");
+          b.setAttribute("aria-pressed", "false");
+        });
+        run();
+      });
+      caseToggle.addEventListener("change", run);
+      resetBtn.addEventListener("click", function () {
+        caseToggle.checked = false;
+        applyPreset("plain");
+      });
+
+      applyPreset("plain");
+    })();
+  </script>
+</body>
+</html>
