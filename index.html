@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Illuscence Labs — Making agent traffic visible</title>
+  <meta name="description" content="Illuscence Labs is an independent home lab building open-source security for the layer where AI agents call tools: q-sentinel, mcp-canary, MCP Provenance Protocol and mcp-guard.">
+  <meta name="theme-color" content="#f1f0ea">
+  <meta property="og:title" content="Illuscence Labs — Making agent traffic visible">
+  <meta property="og:description" content="Four open-source tools that decide what an agent may do, catch secrets when they leak, prove how an answer was assembled, and audit the setup before it runs.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/lab.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- ============================================================== TOPBAR -->
+  <header class="topbar" data-topbar>
+    <div class="topbar__inner">
+      <a class="brand" href="index.html" aria-label="Illuscence Labs — home">
+        <svg class="brand__mark" viewBox="0 0 222 232" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M66 20H36c-7.7 0-14 6.3-14 14v164c0 7.7 6.3 14 14 14h30"/><path d="M156 20h30c7.7 0 14 6.3 14 14v164c0 7.7-6.3 14-14 14h-30"/><path d="M58 172 164 66"/></g><g fill="currentColor"><circle cx="86" cy="68" r="10"/><circle cx="122" cy="68" r="10"/><circle cx="72" cy="112" r="10"/><circle cx="152" cy="112" r="10"/><circle cx="100" cy="160" r="10"/><circle cx="136" cy="160" r="10"/><circle cx="58" cy="172" r="19"/><circle cx="110" cy="120" r="19"/><circle cx="164" cy="66" r="19"/></g></svg>
+        <span class="brand__name">Illuscence Labs</span>
+      </a>
+      <nav class="topnav" id="topnav" data-topnav aria-label="Primary">
+        <a href="#projects">Projects</a>
+        <a href="#fits">How it fits</a>
+        <a href="#papers">Papers</a>
+        <a href="#lab">The lab</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <div class="topbar__actions">
+        <a class="topbar__gh" href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        <a class="pill pill--sm" href="#contact">Get in touch <span class="arr" aria-hidden="true">→</span></a>
+        <button class="burger" type="button" data-burger aria-expanded="false" aria-controls="topnav" aria-label="Open menu"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ================================================================ HERO -->
+    <section class="hero" id="top">
+      <canvas class="hero__canvas" data-particles="dust" aria-hidden="true"></canvas>
+      <div class="grain" aria-hidden="true"></div>
+      <div class="hero__inner">
+        <div class="hero__copy">
+          <p class="kicker anim anim--1"><span class="kicker__dot"></span>Independent security home lab · Open source</p>
+          <h1 class="hero__title">
+            <span class="line"><span style="--i:0">Making agent</span></span>
+            <span class="line"><span style="--i:1">traffic <em>visible.</em></span></span>
+          </h1>
+          <p class="hero__lead anim anim--4">Illuscence Labs is a one-person home lab building open-source security for the layer where AI agents call tools. Four projects help you decide what an agent may do, catch secrets when they leak, prove how an answer was put together, and check the setup before anything runs.</p>
+          <div class="hero__actions anim anim--5">
+            <a class="pill" href="#projects">Explore the projects <span class="arr" aria-hidden="true">↓</span></a>
+            <a class="ulink" href="#fits">See how the pieces fit <span class="arr" aria-hidden="true">→</span></a>
+          </div>
+        </div>
+
+        <div class="hero__art anim" style="--ad:.25s">
+          <div class="hero__glow" aria-hidden="true"></div>
+          <div class="hero__ring" aria-hidden="true"></div>
+          <div class="hero__ring hero__ring--inner" aria-hidden="true"></div>
+          <div class="obj" data-obj="knot" data-accent="#63e6a6" aria-hidden="true">
+            <canvas></canvas>
+            <div class="obj__fallback"></div>
+          </div>
+          <div class="chip chip--a glass"><span class="dot dot--mint"></span>request allowed</div>
+          <div class="chip chip--b glass"><span class="dot dot--amber"></span>canary spotted</div>
+          <div class="chip chip--c glass"><span class="dot dot--peri"></span>lineage verified</div>
+          <div class="chip chip--d glass"><span class="dot dot--coral"></span>audit complete</div>
+        </div>
+      </div>
+
+      <div class="hero__foot">
+        <span class="hero__scroll">Scroll to explore <span class="arr" aria-hidden="true">↓</span></span>
+        <nav class="hero__tabs glass" aria-label="Jump to a project">
+          <a href="#q-sentinel"><i class="dot dot--mint"></i>Policy</a>
+          <a href="#mcp-canary"><i class="dot dot--amber"></i>Canaries</a>
+          <a href="#mpp"><i class="dot dot--peri"></i>Provenance</a>
+          <a href="#mcp-guard"><i class="dot dot--coral"></i>Audit</a>
+        </nav>
+      </div>
+    </section>
+
+    <!-- ============================================================= MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <div class="marquee__group">
+          <span>decide what an agent may do</span><i style="--m:#0a8a57">✦</i>
+          <span>plant secrets that only exist to be stolen</span><i style="--m:#c28a12">✦</i>
+          <span>prove how an answer was assembled</span><i style="--m:#3a4fc0">✦</i>
+          <span>audit the setup before it runs</span><i style="--m:#b3491f">✦</i>
+        </div>
+        <div class="marquee__group">
+          <span>decide what an agent may do</span><i style="--m:#0a8a57">✦</i>
+          <span>plant secrets that only exist to be stolen</span><i style="--m:#c28a12">✦</i>
+          <span>prove how an answer was assembled</span><i style="--m:#3a4fc0">✦</i>
+          <span>audit the setup before it runs</span><i style="--m:#b3491f">✦</i>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ PROJECTS -->
+    <section class="projects" id="projects">
+      <div class="wrap">
+        <header class="shead reveal">
+          <p class="kicker"><span class="kicker__dot"></span>01 — Projects</p>
+          <div class="shead__row">
+            <h2 class="display">Four tools,<br><em>one idea.</em></h2>
+            <div class="shead__aside">
+              <p>Agents are only as trustworthy as the layer they run on. Each project takes one job: decide what is allowed, catch what leaks, prove what happened, and check the setup before anything runs.</p>
+              <a class="ulink" href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer">All four on GitHub <span class="arr" aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </header>
+      </div>
+
+      <!-- 01 · q-sentinel -->
+      <article class="feature feature--dark" id="q-sentinel" style="--fx:#7cf2b0">
+        <div class="grain" aria-hidden="true"></div>
+        <div class="wrap feature__grid">
+          <div class="feature__copy reveal">
+            <p class="kicker kicker--light"><span class="kicker__dot" style="--kdot:#7cf2b0"></span>01 — Policy gate · Featured</p>
+            <h3 class="feature__name">q-sentinel</h3>
+            <p class="feature__hook">A bouncer at the door <em>of every tool call.</em></p>
+            <p class="feature__body">Before an AI agent can reach an MCP server, q-sentinel checks the request against a policy you wrote: whose key signed it, which tools that key may use, whether the request has been seen before, and whether the connection to the server stayed secure. Anything off is refused at the door — and written down.</p>
+            <ul class="feature__stats">
+              <li><strong><span data-count="167">167</span></strong><span>automated tests, on Linux and Windows</span></li>
+              <li><strong>46 µs</strong><span>to check one request's signature</span></li>
+              <li><strong>0</strong><span>retries when a reply is ambiguous</span></li>
+            </ul>
+            <div class="feature__links">
+              <a class="pill pill--light" href="q-sentinel/index.html">Explore q-sentinel <span class="arr" aria-hidden="true">→</span></a>
+              <a class="ulink ulink--light" href="q-sentinel/technical.html">Technical notes <span class="arr" aria-hidden="true">↗</span></a>
+              <a class="ulink ulink--light" href="assets/papers/q-sentinel.pdf" target="_blank" rel="noopener noreferrer">Paper (PDF) <span class="arr" aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+
+          <div class="feature__art reveal" style="--d:120ms">
+            <div class="feature__orb" aria-hidden="true"></div>
+            <div class="feature__ring" aria-hidden="true"></div>
+            <div class="obj" data-obj="gate" data-accent="#7cf2b0" aria-hidden="true">
+              <canvas></canvas>
+              <div class="obj__fallback"></div>
+            </div>
+            <div class="glass glass--dark glass--verdict" data-ticker="gate" data-tone="ok">
+              <small>Live decision</small>
+              <strong><span data-ticker-title>Allowed</span> <span data-ticker-extra>· signed request</span></strong>
+              <p data-ticker-desc>Passes the gate and is remembered.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 02 · mcp-canary -->
+      <article class="feature feature--canary" id="mcp-canary" style="--fx:#f5c451">
+        <div class="wrap feature__grid">
+          <div class="feature__copy reveal">
+            <p class="kicker"><span class="kicker__dot" style="--kdot:#c28a12"></span>02 — Leak detection · Featured</p>
+            <h3 class="feature__name">mcp-canary</h3>
+            <p class="feature__hook">Plant a fake secret. Know the moment <em>it leaves.</em></p>
+            <p class="feature__body">Canary tokens are decoys — fake keys and passwords that exist only to be taken. mcp-canary plants them in your agent's world, then quietly reads every message between the agent and its tools. If a planted value slips out, plain or disguised, you get the where, the when and the how. Everything stays on your machine: no cloud, no model, no network calls.</p>
+            <ul class="feature__stats">
+              <li><strong><span data-count="162">162</span></strong><span>automated tests, zero failures</span></li>
+              <li><strong>0</strong><span>network calls or telemetry, ever</span></li>
+              <li><strong>54 / 68</strong><span>planted leaks caught in its own test corpus</span></li>
+            </ul>
+            <div class="feature__links">
+              <a class="pill" href="mcp-canary/index.html">Explore mcp-canary <span class="arr" aria-hidden="true">→</span></a>
+              <a class="ulink" href="mcp-canary/technical.html">Technical notes <span class="arr" aria-hidden="true">↗</span></a>
+              <a class="ulink" href="assets/papers/mcp-canary.pdf" target="_blank" rel="noopener noreferrer">Paper (PDF) <span class="arr" aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+
+          <div class="feature__art feature__art--amber reveal" style="--d:120ms">
+            <div class="feature__orb" aria-hidden="true"></div>
+            <div class="feature__ring" aria-hidden="true"></div>
+            <div class="obj" data-obj="canary" data-accent="#f7c04a" aria-hidden="true">
+              <canvas></canvas>
+              <div class="obj__fallback"></div>
+            </div>
+            <div class="glass glass--verdict" data-ticker="canary" data-tone="ok" style="--vok:#f5c451">
+              <small>Tripwire</small>
+              <strong><span data-ticker-title>Caught</span> <span data-ticker-extra>· hidden in Base64</span></strong>
+              <p data-ticker-desc>Decoded, then matched.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <div class="wrap projects-wrap-end">
+        <div class="duo">
+          <article class="duo__card duo__card--peri reveal" id="mpp">
+            <div class="duo__art">
+              <span class="duo__badge">03 · Protocol</span>
+              <div class="obj" data-obj="links" data-accent="#8fa3ff" aria-hidden="true">
+                <canvas></canvas>
+                <div class="obj__fallback"></div>
+              </div>
+            </div>
+            <div class="duo__body">
+              <p class="kicker"><span class="kicker__dot" style="--kdot:#3a4fc0"></span>MCP Provenance Protocol · Rust + TypeScript</p>
+              <h3 class="duo__name">MCP Provenance<br>Protocol</h3>
+              <p class="duo__text">A shared way for independent tools to show their work. Every step signs what it received and what it produced, so anyone can later follow how a final answer was assembled — and see exactly where evidence is missing — without asking the servers to re-run anything.</p>
+              <div class="duo__actions">
+                <a class="ulink" href="mcp-provenance-protocol/index.html">Explore the protocol <span class="arr" aria-hidden="true">→</span></a>
+                <a class="ulink ulink--quiet" href="mcp-provenance-protocol/technical.html">Technical notes</a>
+                <a class="ulink ulink--quiet" href="assets/papers/mcp-provenance-protocol.pdf" target="_blank" rel="noopener noreferrer">Paper (PDF)</a>
+                <a class="ulink ulink--quiet" href="https://github.com/nirbhontop/mcp-provenance-protocol" target="_blank" rel="noopener noreferrer">GitHub <span class="arr" aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+
+          <article class="duo__card duo__card--coral reveal" id="mcp-guard" style="--d:120ms">
+            <div class="duo__art">
+              <span class="duo__badge">04 · Auditor</span>
+              <div class="obj" data-obj="lens" data-accent="#ff9478" aria-hidden="true">
+                <canvas></canvas>
+                <div class="obj__fallback"></div>
+              </div>
+            </div>
+            <div class="duo__body">
+              <p class="kicker"><span class="kicker__dot" style="--kdot:#ad451d"></span>mcp-guard · Rust</p>
+              <h3 class="duo__name">mcp-guard</h3>
+              <p class="duo__text">A quick check-up for an AI workspace. One small program reads your MCP server settings, agent rule files and stray secrets, then hands back a score from 0 to 100: what is risky, where it is, and how to fix it. It finishes in milliseconds, needs no runtime, and fits neatly into a pull-request check.</p>
+              <div class="duo__actions">
+                <a class="ulink" href="mcp-guard/index.html">Explore mcp-guard <span class="arr" aria-hidden="true">→</span></a>
+                <a class="ulink ulink--quiet" href="mcp-guard/technical.html">Technical notes</a>
+                <a class="ulink ulink--quiet" href="assets/papers/mcp-guard.pdf" target="_blank" rel="noopener noreferrer">Paper (PDF)</a>
+                <a class="ulink ulink--quiet" href="https://github.com/nirbhontop/mcp-guard" target="_blank" rel="noopener noreferrer">GitHub <span class="arr" aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="receipts reveal">
+          <div class="receipt">
+            <strong><span data-count="419">419</span></strong>
+            <span>automated tests across the four projects</span>
+          </div>
+          <div class="receipt">
+            <strong>4</strong>
+            <span>open-source repositories, built in the open</span>
+          </div>
+          <div class="receipt">
+            <strong>0</strong>
+            <span>telemetry calls or cloud accounts needed</span>
+          </div>
+          <div class="receipt">
+            <strong>100%</strong>
+            <span>of headline numbers come from checked-in test and benchmark runs</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ JOURNEY -->
+    <section class="section section--dark journey" id="fits">
+      <canvas class="journey__canvas" data-particles="stars" aria-hidden="true"></canvas>
+      <div class="wrap">
+        <header class="shead shead--light reveal">
+          <p class="kicker kicker--light"><span class="kicker__dot" style="--kdot:#7cf2b0"></span>02 — How it fits</p>
+          <div class="shead__row">
+            <h2 class="display" style="--hl:#7cf2b0">One request,<br><em>four checkpoints.</em></h2>
+            <div class="shead__aside">
+              <p>Picture an agent being asked: <em>“Read this week's support tickets and draft a reply to the customer.”</em> Here is what each project does while that request moves through the lab.</p>
+            </div>
+          </div>
+        </header>
+
+        <div class="journey__board reveal" data-journey data-playing="true" data-dur="6500">
+          <div class="journey__head">
+            <span class="kicker kicker--light" style="color:rgba(238,243,239,.6)"><span class="kicker__dot" style="--kdot:#7cf2b0"></span>A request's journey · plays on its own</span>
+            <button class="pill pill--ghost pill--sm" type="button" data-jplay aria-pressed="false"><span data-jplay-label>Pause journey</span></button>
+          </div>
+
+          <div class="journey__stations" role="tablist" aria-label="Four checkpoints">
+            <button class="station is-active" type="button" role="tab" data-station="0" aria-selected="true" style="--c:#ffa285">
+              <span class="station__num">01</span>
+              <span class="station__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.8v5.4c0 4.5-2.8 7.7-7 9.8-4.2-2.1-7-5.3-7-9.8V5.8L12 3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg></span>
+              <span class="station__name">Check the setup</span>
+              <span class="station__tool">mcp-guard</span>
+              <span class="station__bar"></span>
+            </button>
+            <button class="station" type="button" role="tab" data-station="1" aria-selected="false" style="--c:#7cf2b0">
+              <span class="station__num">02</span>
+              <span class="station__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6.5A2.5 2.5 0 004 6.5v11A2.5 2.5 0 006.5 20H9"/><path d="M15 4h2.5A2.5 2.5 0 0120 6.5v11a2.5 2.5 0 01-2.5 2.5H15"/><path d="M8.5 12h7"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></span>
+              <span class="station__name">Pass the gate</span>
+              <span class="station__tool">q-sentinel</span>
+              <span class="station__bar"></span>
+            </button>
+            <button class="station" type="button" role="tab" data-station="2" aria-selected="false" style="--c:#a7b8ff">
+              <span class="station__num">03</span>
+              <span class="station__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.66 0l3-3A4 4 0 0013 5.34l-1.2 1.2"/><path d="M14 10a4 4 0 00-5.66 0l-3 3A4 4 0 0011 18.66l1.2-1.2"/></svg></span>
+              <span class="station__name">Leave a trail</span>
+              <span class="station__tool">MPP</span>
+              <span class="station__bar"></span>
+            </button>
+            <button class="station" type="button" role="tab" data-station="3" aria-selected="false" style="--c:#f5c451">
+              <span class="station__num">04</span>
+              <span class="station__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 00-8.8 0v4.6L6 17z"/><path d="M10 20a2.2 2.2 0 004 0"/><path d="M12 4V2.4"/></svg></span>
+              <span class="station__name">Watch for leaks</span>
+              <span class="station__tool">mcp-canary</span>
+              <span class="station__bar"></span>
+            </button>
+          </div>
+
+          <div class="journey__slides">
+            <div class="jslide is-active" data-jslide="0" role="tabpanel" style="--c:#ffa285">
+              <div class="journey__copy">
+                <p class="kicker kicker--light"><span class="kicker__dot" style="--kdot:#ffa285"></span>Checkpoint 01 · mcp-guard</p>
+                <h3 class="journey__title">First, the laptop <em>checks itself.</em></h3>
+                <p class="journey__text">Before the agent is let loose, a quick audit reads the workspace: which servers are connected, what they can reach, whether a key is sitting in plain sight, and whether an agent rule file hides instructions a reviewer could never see. You get a score and a plain list of fixes.</p>
+                <div class="journey__meta">
+                  <a class="ulink ulink--light" href="mcp-guard/index.html">Explore mcp-guard <span class="arr" aria-hidden="true">→</span></a>
+                  <a class="ulink ulink--light ulink--quiet" href="mcp-guard/technical.html" style="color:var(--dmuted)">Technical notes</a>
+                </div>
+              </div>
+              <div class="jv" style="--c:#ffa285" aria-hidden="true">
+                <div class="jv__top"><span class="jv__tag">Workspace check</span><span class="jv__time">before launch</span></div>
+                <div class="jv__row"><span class="jv__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>MCP servers · 2 reviewed</span><small>clean</small></div>
+                <div class="jv__row"><span class="jv__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>Agent rule files</span><small>clean</small></div>
+                <div class="jv__row"><span class="jv__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>Hard-coded key in a config</span><small>flag</small></div>
+                <div class="jv__verdict">
+                  <div><strong>Two things to tidy first</strong><span>A hard-coded key and an unpinned package.</span></div>
+                  <span class="jv__ring"><i>75</i></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="jslide" data-jslide="1" role="tabpanel" hidden style="--c:#7cf2b0">
+              <div class="journey__copy">
+                <p class="kicker kicker--light"><span class="kicker__dot" style="--kdot:#7cf2b0"></span>Checkpoint 02 · q-sentinel</p>
+                <h3 class="journey__title">Then every call <em>passes the gate.</em></h3>
+                <p class="journey__text">The agent asks for a tool. Before the request reaches any server, q-sentinel checks that it was signed with a key you enrolled, that the key is allowed to use this exact tool, that it hasn't been used before, and that the server still speaks a secure version of TLS. The whole check takes microseconds.</p>
+                <div class="journey__meta">
+                  <a class="ulink ulink--light" href="q-sentinel/index.html">Explore q-sentinel <span class="arr" aria-hidden="true">→</span></a>
+                  <a class="ulink ulink--light ulink--quiet" href="q-sentinel/technical.html" style="color:var(--dmuted)">Technical notes</a>
+                </div>
+              </div>
+              <div class="jv" style="--c:#7cf2b0" aria-hidden="true">
+                <div class="jv__top"><span class="jv__tag">Policy gate</span><span class="jv__time">on every tool call</span></div>
+                <div class="jv__row"><span class="jv__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>Signed by an enrolled key</span><small>verified</small></div>
+                <div class="jv__row"><span class="jv__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>Tool · read_tickets</span><small>granted</small></div>
+                <div class="jv__row"><span class="jv__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>Seen this request before?</span><small>no</small></div>
+                <div class="jv__verdict">
+                  <div><strong>Allowed · straight through</strong><span>Checked in microseconds, remembered either way.</span></div>
+                  <span class="jv__ring"><i>0.3</i></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="jslide" data-jslide="2" role="tabpanel" hidden style="--c:#a7b8ff">
+              <div class="journey__copy">
+                <p class="kicker kicker--light"><span class="kicker__dot" style="--kdot:#a7b8ff"></span>Checkpoint 03 · MCP Provenance Protocol</p>
+                <h3 class="journey__title">Each step signs <em>what it touched.</em></h3>
+                <p class="journey__text">The ticket reader, the summariser and the reply writer each produce a signed record that points at what they received and what they produced. Later, anyone can follow the final draft backwards without trusting the servers — and if a step is missing, the gap is shown instead of hidden.</p>
+                <div class="journey__meta">
+                  <a class="ulink ulink--light" href="mcp-provenance-protocol/index.html">Explore the protocol <span class="arr" aria-hidden="true">→</span></a>
+                  <a class="ulink ulink--light ulink--quiet" href="mcp-provenance-protocol/technical.html" style="color:var(--dmuted)">Technical notes</a>
+                </div>
+              </div>
+              <div class="jv" style="--c:#a7b8ff" aria-hidden="true">
+                <div class="jv__top"><span class="jv__tag">Lineage</span><span class="jv__time">after the work</span></div>
+                <div class="jv__graph">
+                  <span class="jv__node">Ticket<small>source</small></span>
+                  <span class="jv__arrow">→</span>
+                  <span class="jv__node">Summary<small>signed</small></span>
+                  <span class="jv__arrow">→</span>
+                  <span class="jv__node">Draft<small>2 parents</small></span>
+                </div>
+                <div class="jv__row"><span class="jv__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>Parents match by content digest</span><small>3 of 3</small></div>
+                <div class="jv__row"><span class="jv__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>Every signer trusted</span><small>tier T1</small></div>
+                <div class="jv__verdict">
+                  <div><strong>Complete, consistent lineage</strong><span>Anyone can trace the draft back to its sources.</span></div>
+                  <span class="jv__ring"><i>100</i></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="jslide" data-jslide="3" role="tabpanel" hidden style="--c:#f5c451">
+              <div class="journey__copy">
+                <p class="kicker kicker--light"><span class="kicker__dot" style="--kdot:#f5c451"></span>Checkpoint 04 · mcp-canary</p>
+                <h3 class="journey__title">And if a secret slips, <em>the tripwire rings.</em></h3>
+                <p class="journey__text">A fake customer key was planted earlier — a decoy that exists only to be stolen. If it turns up in a message on its way out, even base64-encoded or broken across two messages, the monitor records exactly where it went and what carried it. A tripwire, not a filter: it catches planted values, not meaning.</p>
+                <div class="journey__meta">
+                  <a class="ulink ulink--light" href="mcp-canary/index.html">Explore mcp-canary <span class="arr" aria-hidden="true">→</span></a>
+                  <a class="ulink ulink--light ulink--quiet" href="mcp-canary/technical.html" style="color:var(--dmuted)">Technical notes</a>
+                </div>
+              </div>
+              <div class="jv" style="--c:#f5c451" aria-hidden="true">
+                <div class="jv__top"><span class="jv__tag">Tripwire</span><span class="jv__time">on the way out</span></div>
+                <div class="jv__msg">Draft ready. Sign in with <b>token=CANARY-7F3A…</b></div>
+                <div class="jv__row"><span class="jv__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>Planted value spotted in outbound text</span><small>caught</small></div>
+                <div class="jv__row"><span class="jv__check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>Recorded with message, tool and time</span><small>logged</small></div>
+                <div class="jv__note">Nothing left this machine: the monitor runs locally and makes no network calls.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="demo-note demo-note--dark">A plain-language walk through. The exact behaviour, rules and limits of each project are on its own page — the interactive checks live in the technical notes.</p>
+      </div>
+    </section>
+
+    <!-- ================================================================== LAB -->
+    <section class="section lab" id="lab">
+      <div class="wrap lab__grid">
+        <figure class="lab__photo reveal">
+          <div class="lab__plate">
+            <div class="lab__lockup">
+              <img src="assets/brand/lockup-light.png" width="960" height="360" alt="Illuscence lockup: the bracket-and-constellation mark beside the word illuscence and the line MCP security · PQC" loading="lazy">
+            </div>
+            <div class="lab__plate-meta">
+              <span>The home lab · est. 2025</span>
+              <span>light + essence</span>
+            </div>
+          </div>
+          <figcaption><span class="dot dot--mint"></span>A bracket, a constellation, and a line between them — the mark at the top of every page.</figcaption>
+        </figure>
+
+        <div class="lab__copy reveal" style="--d:120ms">
+          <p class="kicker"><span class="kicker__dot"></span>03 — The lab</p>
+          <h2 class="display">Built at home,<br><em>in the open.</em></h2>
+          <p class="lab__lead">Illuscence Labs is a one-person lab. No office, no funders, no roadmap handed down from above — just a desk, a terminal, and a stubborn interest in what happens between an AI agent and the tools it reaches for.</p>
+          <p class="lab__text">The name comes from light. The useful part of security is making hidden things visible: which request is really allowed, which secret quietly left, which step of an answer has no evidence behind it. These projects try to shine a small, steady light on exactly those places.</p>
+          <ol class="tenets">
+            <li><span>01</span><div><strong>Measure before claiming.</strong><p>Tests, benchmarks and timings are checked in beside the code — every headline number here traces back to a real run.</p></div></li>
+            <li><span>02</span><div><strong>Publish the misses.</strong><p>Each project keeps a plain list of what it cannot do, including the attacks it did not catch.</p></div></li>
+            <li><span>03</span><div><strong>Keep it local.</strong><p>Small tools that run on your own machine — no account to create, nothing phoning home.</p></div></li>
+            <li><span>04</span><div><strong>Put the nerdery in its place.</strong><p>The overview tells you what a tool does. Rules, benchmarks and commands live in the technical notes.</p></div></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== PAPERS -->
+    <section class="section papers" id="papers">
+      <div class="wrap">
+        <header class="shead reveal">
+          <p class="kicker"><span class="kicker__dot"></span>04 — Research papers</p>
+          <div class="shead__row">
+            <h2 class="display">Four projects,<br><em>four papers.</em></h2>
+            <div class="shead__aside">
+              <p>Each project has a research paper as a PDF: what it does, how it works, the measurements behind every headline number, and the limits that qualify them. Free to read, no email gate.</p>
+            </div>
+          </div>
+        </header>
+
+        <div class="papers__grid">
+          <a class="paper-card reveal" style="--pc:#0a7a4d" href="assets/papers/q-sentinel.pdf" target="_blank" rel="noopener noreferrer">
+            <span class="paper-card__top"><span class="paper-card__id">QS-05</span><span>Preprint · v0.5.0</span><span class="paper-card__pp">24 pages · 0.8 MB PDF</span></span>
+            <h3 class="paper-card__title">Fail-closed enforcement for signed MCP JSON-RPC traffic with <em>q-sentinel</em></h3>
+            <p class="paper-card__desc">Envelope v2, strict JSON-RPC parsing, durable replay protection, post-quantum TLS and an audited gate for agent tool calls.</p>
+            <span class="paper-card__link">Read the paper (PDF) <span class="arr" aria-hidden="true">↗</span></span>
+          </a>
+          <a class="paper-card reveal" style="--pc:#8c6005;--d:90ms" href="assets/papers/mcp-canary.pdf" target="_blank" rel="noopener noreferrer">
+            <span class="paper-card__top"><span class="paper-card__id">CN-03</span><span>Preprint · v0.3.0</span><span class="paper-card__pp">13 pages · 0.3 MB PDF</span></span>
+            <h3 class="paper-card__title">Canary tokens for MCP agents: detecting planted-secret exfiltration across encodings and <em>message fragments</em></h3>
+            <p class="paper-card__desc">A decoy MCP server, a transparent stdio monitor, a deterministic layered detector and hash-chained evidence. 162 tests; 54 of 68 corpus leaks caught, 14 documented misses.</p>
+            <span class="paper-card__link">Read the paper (PDF) <span class="arr" aria-hidden="true">↗</span></span>
+          </a>
+          <a class="paper-card reveal" style="--pc:#3a4fc0;--d:180ms" href="assets/papers/mcp-provenance-protocol.pdf" target="_blank" rel="noopener noreferrer">
+            <span class="paper-card__top"><span class="paper-card__id">MP-01</span><span>Preprint · v0.1.0</span><span class="paper-card__pp">12 pages · 0.3 MB PDF</span></span>
+            <h3 class="paper-card__title">Signed, content-addressed multi-parent data lineage for <em>MCP tool chains</em></h3>
+            <p class="paper-card__desc">The envelope, lineage DAG and six-axis verdict of the MCP Provenance Protocol — and why a valid signature is never a claim that the claim is true.</p>
+            <span class="paper-card__link">Read the paper (PDF) <span class="arr" aria-hidden="true">↗</span></span>
+          </a>
+          <a class="paper-card reveal" style="--pc:#ad451d;--d:270ms" href="assets/papers/mcp-guard.pdf" target="_blank" rel="noopener noreferrer">
+            <span class="paper-card__top"><span class="paper-card__id">MG-02</span><span>Technical report · v2.0.0</span><span class="paper-card__pp">11 pages · 0.3 MB PDF</span></span>
+            <h3 class="paper-card__title">mcp-guard: Static auditing of MCP server configurations and <em>agent rule files</em></h3>
+            <p class="paper-card__desc">Fourteen rule IDs in four groups, the Rust rewrite's parity with the TypeScript original, and a 4.2×–12.4× measured speed-up on one machine. Detection accuracy is not measured — and the paper says so.</p>
+            <span class="paper-card__link">Read the paper (PDF) <span class="arr" aria-hidden="true">↗</span></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== CONTACT -->
+    <section class="contact" id="contact">
+      <div class="wrap">
+        <p class="kicker reveal"><span class="kicker__dot"></span>04 — Contact</p>
+        <div class="contact__row reveal">
+          <h2 class="contact__title">Say hello,<br><em>ask anything.</em></h2>
+          <p class="contact__note">Reviews, collaboration, a bug, or a project you think belongs in the lab — email is best. Real messages get a real reply.</p>
+        </div>
+        <a class="contact__email reveal" href="mailto:nirbhontop@gmail.com"><span>nirbhontop</span><em>@gmail.com</em></a>
+        <div class="contact__links reveal">
+          <a class="contact__card" href="mailto:nirbhontop@gmail.com">
+            <span class="dot dot--mint"></span>
+            <div><small>Email</small><strong>nirbhontop@gmail.com</strong></div>
+            <span class="arr" aria-hidden="true">↗</span>
+          </a>
+          <a class="contact__card" href="https://discord.com/users/1242864721967845387" target="_blank" rel="noopener noreferrer">
+            <span class="dot dot--peri"></span>
+            <div><small>Discord</small><strong>Send a message</strong></div>
+            <span class="arr" aria-hidden="true">↗</span>
+          </a>
+          <a class="contact__card" href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer">
+            <span class="dot dot--amber"></span>
+            <div><small>GitHub</small><strong>@nirbhontop</strong></div>
+            <span class="arr" aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <p class="demo-note reveal">Prefer a quiet copy? <button class="ulink" type="button" data-copy="nirbhontop@gmail.com" data-copy-message="Email copied">Copy the email address</button></p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =============================================================== FOOTER -->
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer__top">
+        <div class="footer__sig">
+          <a class="footer__brand" href="index.html">Illuscence Labs</a>
+          <br>
+          <a class="footer__maker" href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer"><small>by</small> nirbh <span class="arr" aria-hidden="true">↗</span></a>
+          <p class="footer__note">Open-source security for the layer where agents call tools. Built and run at home; published with its limits.</p>
+        </div>
+        <div class="footer__cols">
+          <div class="footer__col">
+            <span class="kicker">Projects</span>
+            <a href="q-sentinel/index.html">q-sentinel</a>
+            <a href="mcp-canary/index.html">mcp-canary</a>
+            <a href="mcp-provenance-protocol/index.html">MCP Provenance Protocol</a>
+            <a href="mcp-guard/index.html">mcp-guard</a>
+          </div>
+          <div class="footer__col">
+            <span class="kicker">Lab</span>
+            <a href="#projects">Projects</a>
+            <a href="#fits">How it fits</a>
+            <a href="#lab">The lab</a>
+            <a href="#papers">Research papers</a>
+            <a href="#contact">Contact</a>
+          </div>
+          <div class="footer__col">
+            <span class="kicker">Elsewhere</span>
+            <a href="mailto:nirbhontop@gmail.com">nirbhontop@gmail.com</a>
+            <a href="https://discord.com/users/1242864721967845387" target="_blank" rel="noopener noreferrer">Discord ↗</a>
+            <a href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer">GitHub @nirbhontop ↗</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer__giant" data-text="Illuscence Labs" aria-hidden="true">Illuscence Labs</div>
+      <div class="footer__bottom">
+        <span>© 2026 Illuscence Labs</span>
+        <span>Independent home lab · all four projects open source</span>
+        <span>Built by <a href="https://github.com/nirbhontop" target="_blank" rel="noopener noreferrer">nirbh</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/lab.js"></script>
+  <script src="assets/js/objects.js"></script>
+</body>
+</html>
